@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"deepx/agent"
+	"deepx/agent/evolution"
 	"deepx/mcp"
 	"deepx/session"
 	"deepx/skill"
@@ -190,6 +191,14 @@ type model struct {
 	providerApiKeyInput textinput.Model
 	providerApiKeyErr   string
 
+	// /evolve-review modal:审核进化候选 skill
+	showEvolveReview bool
+	evolveDrafts     []evolution.DraftMeta
+	evolveReviewIdx  int
+	evolveViewDraft  *evolution.Draft // nil = 列表视图, non-nil = 详情视图
+	evolveTurnSnap   evolution.SessionSnapshot // 本轮快照,StreamDoneMsg 后填充
+	crystallizer     *evolution.Crystallizer
+
 	// 版本信息。version 是 build 时注入的当前版本号(go build 默认 "dev")。
 	// latestVersion 是异步检查得到的 GitHub latest release,空则没检查到 / 网络失败。
 	// upgradeAvailable 由 versionNewer(latestVersion, version) 算出,渲染时用来决定是否
@@ -361,6 +370,7 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 		skillCatalog:    skillCatalog,
 		hub:             hub,
 		webURL:          webURL,
+			crystallizer:    evolution.NewCrystallizer(),
 	}
 
 	// 回填上轮 token 用量,Usage section 启动后立刻显示真实数字而非 "—"。
@@ -780,6 +790,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.showSetup {
 			var c tea.Cmd
 			m.setupInput, c = m.setupInput.Update(msg)
+			return m, c
+		}
+		// provider modal API key 输入期间,转发给 providerApiKeyInput(允许粘贴 key)
+		if m.showProviderModal && m.providerStep == 1 {
+			var c tea.Cmd
+			m.providerApiKeyInput, c = m.providerApiKeyInput.Update(msg)
 			return m, c
 		}
 		// mcp-add modal 期间,转发给 mcpAddInput(允许粘贴命令)
@@ -1334,7 +1350,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "quota_exhausted":
 				m.chatContent.Append(fmt.Sprintf("\n[配额耗尽,已切换到 %s (%s)]\n", msg.To, msg.Role))
 			case "api_error":
-				m.chatContent.Append(fmt.Sprintf("\n[%s 不可用,已切换到 %s (%s)]\n", msg.From, msg.To, msg.Role))
+				errDetail := ""
+				if msg.Err != nil {
+					errDetail = ": " + msg.Err.Error()
+				}
+				m.chatContent.Append(fmt.Sprintf("\n[%s 不可用%s,已切换到 %s (%s)]\n", msg.From, errDetail, msg.To, msg.Role))
 			case "auto_continue":
 				m.chatContent.Append(fmt.Sprintf("\n[自动续接 — 仍在 %s (%s)]\n", msg.To, msg.Role))
 			}
@@ -1439,6 +1459,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 
+		// Capture session snapshot for evolution observer
+		m.evolveTurnSnap = evolution.SessionSnapshot{
+			UserTask:       m.lastUserTask(),
+			AssistantReply: m.currentReply.String(),
+			ToolCalls:      m.collectToolCallSummaries(),
+		}
+		// Fire-and-forget: observer runs async, does not block UI
+		m.observeAndEvolve()
 		return m, nil
 
 	case agent.StreamErrMsg:
@@ -1584,6 +1612,26 @@ func (m *model) baseURL() string {
 	return e.BaseURL
 }
 
+// switchToNextProvider 手动循环切换到下一个 provider。
+func (m *model) switchToNextProvider() {
+	providers := m.pm.ProviderList()
+	if len(providers) <= 1 {
+		m.appendChat("System", "只有一个 provider,无需切换")
+		return
+	}
+	for i, p := range providers {
+		if p == m.activeProvider {
+			next := providers[(i+1)%len(providers)]
+			m.pm.SwitchTo(next)
+			m.activeProvider = next
+			_, entry := m.pm.Resolve(m.activeModelRole)
+			m.activeModelID = entry.Model
+			m.appendChat("System", fmt.Sprintf("已切换到 %s (%s)", next, m.activeModelRole))
+			return
+		}
+	}
+}
+
 // roleKind 把内部 role 名映射成 chatLog 段 kind。
 // 决定渲染时套哪根色条 — 不再在 raw 里加任何 "**emoji 名**: " 前缀,
 // 身份完全由色条承载,正文跟用户输入保持原貌。
@@ -1721,6 +1769,8 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 		}
 	case "/provider":
 		m.openProviderModal()
+	case "/switch":
+		m.switchToNextProvider()
 	case "/compact":
 		return m.startManualCompaction()
 	case "/help":
