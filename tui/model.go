@@ -337,7 +337,7 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 	}
 	loader := skill.New(workspaceSkillDirs, globalSkillDirs)
 	tools.SetSkillLoader(loader)
-	skillCatalog := buildSkillCatalog(loader)
+	skillCatalog := buildSkillCatalog(loader, "")
 
 	// 代码图谱:绑定到当前 workspace 根,懒构建(首次 CodeGraph 调用时才遍历解析)。
 	tools.SetCodeGraphRoot(wd)
@@ -567,6 +567,18 @@ func (m model) submitUserInput(input string) (model, tea.Cmd) {
 	}
 	// 上一轮的 plan 清空
 	m.plan = nil
+
+	// 每轮重新生成 skill catalog,把最新的进化技能(L1 catalog + L2 匹配正文)注入。
+	evolvedCatalog := m.buildEvolvedCatalog()
+	matches := m.matchEvolvedSkills(input)
+	var matchBody string
+	for _, match := range matches {
+		matchBody += fmt.Sprintf("\n## %s\n%s\n", match.Name, match.Body)
+	}
+	if matchBody != "" {
+		evolvedCatalog += "\n# 已匹配技能全文\n" + matchBody
+	}
+	m.skillCatalog = buildSkillCatalog(m.skillLoader, evolvedCatalog)
 
 	workspace, _ := os.Getwd()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -1874,21 +1886,20 @@ func (m *model) startManualCompaction() tea.Cmd {
 
 // buildSkillCatalog 把所有可用 skill 拼成给 LLM 看的简短目录。
 // 格式:每行 "- <name> (<scope>): <description>"。空 loader / 空目录返回空串。
-func buildSkillCatalog(l *skill.Loader) string {
-	if l == nil {
-		return ""
-	}
-	metas := l.List()
-	if len(metas) == 0 {
-		return ""
-	}
+func buildSkillCatalog(l *skill.Loader, evolvedCatalog string) string {
 	var sb strings.Builder
-	for _, m := range metas {
-		desc := m.Description
-		if desc == "" {
-			desc = "(无 description)"
+	if l != nil {
+		metas := l.List()
+		for _, m := range metas {
+			desc := m.Description
+			if desc == "" {
+				desc = "(无 description)"
+			}
+			fmt.Fprintf(&sb, "- %s (%s): %s\n", m.Name, m.Scope, desc)
 		}
-		fmt.Fprintf(&sb, "- %s (%s): %s\n", m.Name, m.Scope, desc)
+	}
+	if evolvedCatalog != "" {
+		sb.WriteString(evolvedCatalog)
 	}
 	return sb.String()
 }
