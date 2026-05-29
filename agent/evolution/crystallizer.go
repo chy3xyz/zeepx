@@ -151,8 +151,9 @@ func ShouldMerge(newDraft *Draft, existing []DraftMeta) (*DraftMeta, bool) {
 }
 
 func truncate(s string, maxLen int) string {
-	if len(s) <= maxLen {
+	runes := []rune(s)
+	if len(runes) <= maxLen {
 		return s
 	}
-	return s[:maxLen] + "..."
+	return string(runes[:maxLen]) + "..."
 }

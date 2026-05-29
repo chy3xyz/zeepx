@@ -94,6 +94,23 @@ func TestCrystallizerBuildPrompt(t *testing.T) {
 	}
 }
 
+func TestTruncateMultiByte(t *testing.T) {
+	s := "你好世界hello世界"
+	// 6 runes each for CJK, more than 4 bytes
+	result := truncate(s, 4)
+	if len([]rune(result)) > 4+3 { // 4 runes + "..."
+		t.Errorf("truncated string too long: %q (%d runes)", result, len([]rune(result)))
+	}
+}
+
+func TestTruncateShort(t *testing.T) {
+	s := "hello"
+	result := truncate(s, 10)
+	if result != s {
+		t.Errorf("short string should not be truncated: %q", result)
+	}
+}
+
 func contains(s, sub string) bool {
 	for i := 0; i <= len(s)-len(sub); i++ {
 		if s[i:i+len(sub)] == sub {
