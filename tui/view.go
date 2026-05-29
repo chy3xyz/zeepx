@@ -233,6 +233,9 @@ func (m model) View() tea.View {
 	if m.showProviderModal {
 		mainUI = overlayCentered(mainUI, m.providerModalBlock(), m.width, m.height)
 	}
+	if m.showEvolveReview {
+		mainUI = overlayCentered(mainUI, m.evolveReviewBlock(), m.width, m.height)
+	}
 	v := m.wrapView(normalizeFrame(mainUI, m.width, m.height))
 	// 真实终端光标定位到 input 内的 cursor 位置。
 	// textarea.Cursor() 给的 X/Y 是相对 textarea 自身的局部坐标;input 起始 Y =
@@ -240,7 +243,7 @@ func (m model) View() tea.View {
 	// modal 打开时不显示真实光标 —— 避免光标卡在 modal 背后。
 	// cursorBlinkOff 由 cursorBlinkTickMsg 600ms 切一次:亮时塞 Cursor,灭时不塞 —
 	// 不依赖终端的 DECSCUSR blink 支持,VS Code 终端等也能闪。
-	if !m.showSetup && !m.showLangModal && !m.showMcpAdd && !m.showMcpDelete && !m.showProviderModal && !m.reviewPending && !m.cursorBlinkOff {
+	if !m.showSetup && !m.showLangModal && !m.showMcpAdd && !m.showMcpDelete && !m.showProviderModal && !m.showEvolveReview && !m.reviewPending && !m.cursorBlinkOff {
 		if c := m.input.Cursor(); c != nil {
 			c.Position.X += inputGutterWidth
 			c.Position.Y += bodyH + inputTopPad
@@ -534,6 +537,20 @@ func (m model) rightPanelView() string {
 		host = host[:idx]
 	}
 	rows = append(rows, section(T("panel.endpoint"), []string{subtle(host)})...)
+
+	// Provider section: 当前 provider + 可用列表
+	providerLine := lipgloss.NewStyle().Foreground(highlightColor).Render(m.activeProvider)
+	allProviders := m.pm.ProviderList()
+	if len(allProviders) > 1 {
+		others := make([]string, 0)
+		for _, p := range allProviders {
+			if p != m.activeProvider {
+				others = append(others, subtle(p))
+			}
+		}
+		providerLine += "  " + strings.Join(others, " ")
+	}
+	rows = append(rows, section(T("panel.provider"), []string{providerLine})...)
 
 	// 注:web dashboard 地址不在右栏显示 —— 启动时已在 chat 区给出可点击 / 已复制的提示,
 	// 这里再放一份既重复又因面板窄被迫折行,反而没法点。

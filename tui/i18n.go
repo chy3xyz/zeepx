@@ -101,6 +101,50 @@ var translations = map[string]map[Lang]string{
 		LangZH: "删除 MCP server（弹窗）",
 		LangEN: "Delete an MCP server (popup)",
 	},
+	"cmd.evolve.desc": {
+		LangZH: "手动触发进化（提取本轮模式为候选 skill）",
+		LangEN: "Manually trigger evolution (extract patterns as candidate skill)",
+	},
+	"cmd.evolve-review.desc": {
+		LangZH: "审核进化候选 skill（弹窗）",
+		LangEN: "Review evolution skill drafts (popup)",
+	},
+	"evolve.no_drafts": {
+		LangZH: "暂无待审核的进化候选",
+		LangEN: "No pending evolution drafts",
+	},
+	"evolve.view_hint": {
+		LangZH: "Enter 查看  a 批准  d 拒绝  q 退出",
+		LangEN: "Enter view  a approve  d reject  q quit",
+	},
+	"evolve.saved": {
+		LangZH: "已保存候选 skill: %s (%s)",
+		LangEN: "Saved candidate skill: %s (%s)",
+	},
+	"evolve.approved": {
+		LangZH: "已批准: %s (%s)",
+		LangEN: "Approved: %s (%s)",
+	},
+	"evolve.rejected": {
+		LangZH: "已拒绝: %s",
+		LangEN: "Rejected: %s",
+	},
+	"evolve.no_snapshot": {
+		LangZH: "当前轮次无可提取的快照，请先进行一次包含工具调用的对话",
+		LangEN: "No snapshot for current turn, run a conversation with tool calls first",
+	},
+	"evolve.analyzing": {
+		LangZH: "正在分析本轮对话提取模式…查看结果: /evolve-review",
+		LangEN: "Analyzing current session for patterns… review: /evolve-review",
+	},
+	"cmd.provider.desc": {
+		LangZH: "配置多供应商 API key（弹窗）",
+		LangEN: "Configure provider API keys (popup)",
+	},
+	"cmd.switch.desc": {
+		LangZH: "循环切换到下一个供应商",
+		LangEN: "Cycle to next provider",
+	},
 	"cmd.lang.desc": {
 		LangZH: "切换语言 / Switch language",
 		LangEN: "Switch language / 切换语言",
@@ -122,6 +166,8 @@ var translations = map[string]map[Lang]string{
 			"- `/review` — 切到审核模式(Write/Update/Bash 需人工确认)\n" +
 			"- `/mode` — 显示当前模式\n" +
 			"- `/config` — 重新配置 API key (覆盖 `~/.deepx/model.yaml`)\n" +
+				"- `/provider` — 配置供应商 API key（弹窗）\n" +
+				"- `/switch` — 循环切换到下一个供应商\n" +
 			"- `/skills` — 列出可用 skill\n" +
 			"- `/mcp-list` `/mcp-add` `/mcp-delete` — 管理 MCP server\n" +
 			"- `/lang` — 切换语言 (中/英)\n" +
@@ -139,6 +185,8 @@ var translations = map[string]map[Lang]string{
 			"- `/review` — Switch to review mode (Write/Update/Bash require confirmation)\n" +
 			"- `/mode` — Show current mode\n" +
 			"- `/config` — Reconfigure API key (overwrites `~/.deepx/model.yaml`)\n" +
+				"- `/provider` — Configure provider API keys (popup)\n" +
+				"- `/switch` — Cycle to next provider\n" +
 			"- `/skills` — List available skills\n" +
 			"- `/mcp-list` `/mcp-add` `/mcp-delete` — Manage MCP servers\n" +
 			"- `/lang` — Switch language (zh/en)\n" +
@@ -176,6 +224,7 @@ var translations = map[string]map[Lang]string{
 	// === Right panel section titles ===
 	// 注:section() 会 strings.ToUpper(title) — 对英文是大写化,对中文是 no-op,两边都能用。
 	"panel.endpoint":  {LangZH: "端点", LangEN: "Endpoint"},
+	"panel.provider":  {LangZH: "供应商", LangEN: "Provider"},
 	"panel.workspace": {LangZH: "工作区", LangEN: "Workspace"},
 	"panel.models":    {LangZH: "模型", LangEN: "Models"},
 	"panel.status":    {LangZH: "状态", LangEN: "Status"},

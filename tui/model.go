@@ -935,6 +935,47 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 
+		// /evolve-review modal
+		if m.showEvolveReview {
+			if m.evolveViewDraft != nil {
+				switch msg.String() {
+				case "a", "A":
+					m.approveEvolveDraft()
+					m.evolveViewDraft = nil
+				case "d", "D":
+					m.rejectEvolveDraft()
+					m.evolveViewDraft = nil
+				case "esc":
+					m.evolveViewDraft = nil
+				case "ctrl+c", "q", "Q":
+					m.closeEvolveReview()
+				}
+				return m, nil
+			}
+			switch msg.String() {
+			case "up", "k":
+				if m.evolveReviewIdx > 0 {
+					m.evolveReviewIdx--
+				}
+			case "down", "j":
+				if m.evolveReviewIdx < len(m.evolveDrafts)-1 {
+					m.evolveReviewIdx++
+				}
+			case "enter":
+				if len(m.evolveDrafts) > 0 {
+					d, _ := evolution.LoadDraft(m.evolveDrafts[m.evolveReviewIdx].Path)
+					m.evolveViewDraft = d
+				}
+			case "a", "A":
+				m.approveEvolveDraft()
+			case "d", "D":
+				m.rejectEvolveDraft()
+			case "esc", "ctrl+c", "q", "Q":
+				m.closeEvolveReview()
+			}
+			return m, nil
+		}
+
 		// /provider modal:步骤0选 provider,步骤1填 api key
 		if m.showProviderModal {
 			if m.providerStep == 0 {
@@ -1769,6 +1810,16 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 		}
 	case "/provider":
 		m.openProviderModal()
+	case "/evolve":
+		if m.evolveTurnSnap.UserTask == "" {
+			m.appendChat("System", T("evolve.no_snapshot"))
+			return nil
+		}
+		m.crystallizer.ForceCrystallize()
+		go m.runCrystallization()
+		m.appendChat("System", T("evolve.analyzing"))
+	case "/evolve-review":
+		m.openEvolveReview()
 	case "/switch":
 		m.switchToNextProvider()
 	case "/compact":
