@@ -85,7 +85,7 @@ tags: [tag1, tag2]
 // Returns nil, nil for NO_PATTERN.
 func ParseExtractionResult(raw string) (*Draft, error) {
 	raw = strings.TrimSpace(raw)
-	if raw == "NO_PATTERN" || raw == "" {
+	if raw == "" || raw == "NO_PATTERN" {
 		return nil, nil
 	}
 	if !strings.HasPrefix(raw, "---") {
@@ -113,8 +113,8 @@ func ParseExtractionResult(raw string) (*Draft, error) {
 func dedupSimilarity(d1, d2 *Draft) float64 {
 	words1 := strings.Fields(strings.ToLower(d1.Name + " " + strings.Join(d1.Tags, " ")))
 	words2 := strings.Fields(strings.ToLower(d2.Name + " " + strings.Join(d2.Tags, " ")))
-	if len(words1) == 0 && len(words2) == 0 {
-		return 1.0
+	if len(words1) == 0 || len(words2) == 0 {
+		return 0.0
 	}
 	set := make(map[string]int)
 	for _, w := range words1 {

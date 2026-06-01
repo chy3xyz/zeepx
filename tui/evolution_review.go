@@ -40,7 +40,7 @@ func (m *model) approveEvolveDraft() {
 		return
 	}
 	home, _ := os.UserHomeDir()
-	if err := evolution.PromoteDraft(home, m.workspace, d); err != nil {
+	if err := evolution.PromoteDraft(home, m.workspace, d, meta.Path); err != nil {
 		m.appendChat("System", "批准失败: "+err.Error())
 	} else {
 		m.appendChat("System", fmt.Sprintf(T("evolve.approved"), d.Name, d.Scope))

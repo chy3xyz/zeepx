@@ -1,8 +1,6 @@
 package evolution
 
 import (
-	"crypto/sha1"
-	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -85,12 +83,6 @@ func slugify(name string) string {
 	return s
 }
 
-// contentHash produces a short content hash for dedup.
-func contentHash(name, desc, body string) string {
-	h := sha1.New()
-	h.Write([]byte(name + "\x00" + desc + "\x00" + body))
-	return hex.EncodeToString(h.Sum(nil))[:12]
-}
 
 // validateDraft checks required fields.
 func validateDraft(d *Draft) error {
@@ -178,7 +170,7 @@ func LoadDraft(path string) (*Draft, error) {
 }
 
 // PromoteDraft approves a draft: writes SKILL.md to evolved dir, moves draft to archive/approved/.
-func PromoteDraft(home, workspace string, d *Draft) error {
+func PromoteDraft(home, workspace string, d *Draft, metaPath string) error {
 	_, archiveDir, evolvedGlobal, evolvedProject := dirs(home, workspace)
 
 	targetDir := evolvedGlobal
@@ -207,9 +199,8 @@ func PromoteDraft(home, workspace string, d *Draft) error {
 	if err := os.MkdirAll(approvedDir, 0700); err != nil {
 		return err
 	}
-	srcPath := filepath.Join(dir("drafts", home, workspace), slugify(d.Name)+".yaml")
 	dstPath := filepath.Join(approvedDir, slugify(d.Name)+".yaml")
-	return os.Rename(srcPath, dstPath)
+	return os.Rename(metaPath, dstPath)
 }
 
 // RejectDraft rejects a draft: moves to archive/rejected/.
@@ -233,9 +224,13 @@ func ExpireDrafts(home, workspace string, maxAge time.Duration) error {
 	}
 	entries, err := os.ReadDir(draftsDir)
 	if err != nil {
-		return nil
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
 	}
 	cutoff := time.Now().Add(-maxAge)
+	var firstErr error
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".yaml") {
 			continue
@@ -246,10 +241,12 @@ func ExpireDrafts(home, workspace string, maxAge time.Duration) error {
 			continue
 		}
 		if d.CreatedAt.Before(cutoff) {
-			_ = os.Rename(path, filepath.Join(expiredDir, e.Name()))
+			if err := os.Rename(path, filepath.Join(expiredDir, e.Name())); err != nil && firstErr == nil {
+				firstErr = err
+			}
 		}
 	}
-	return nil
+	return firstErr
 }
 
 // splitEvolvedSkill parses a SKILL.md file content into frontmatter and body.

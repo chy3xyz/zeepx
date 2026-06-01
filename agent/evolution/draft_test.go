@@ -42,7 +42,7 @@ func TestDraftCRUD(t *testing.T) {
 		t.Fatal("body mismatch")
 	}
 
-	if err := PromoteDraft(home, ws, loaded); err != nil {
+	if err := PromoteDraft(home, ws, loaded, metas[0].Path); err != nil {
 		t.Fatalf("PromoteDraft: %v", err)
 	}
 
@@ -124,7 +124,7 @@ func TestListEvolved(t *testing.T) {
 	}
 	metas, _ = ListDrafts(home, ws)
 	loaded, _ := LoadDraft(metas[0].Path)
-	if err := PromoteDraft(home, ws, loaded); err != nil {
+	if err := PromoteDraft(home, ws, loaded, metas[0].Path); err != nil {
 		t.Fatalf("PromoteDraft: %v", err)
 	}
 
