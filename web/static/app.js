@@ -1,10 +1,10 @@
-/* deepx web dashboard — Vue 3 global build, 零构建。
+/* zeepx web dashboard — Vue 3 global build, 零构建。
    通过 SSE 镜像终端会话,POST 回注输入 / review 确认。 */
 const { createApp } = Vue;
 
 marked.setOptions({ breaks: true, gfm: true });
 
-// 跟 TUI 同步的 web UI 文案。lang 由后端快照 / lang 事件同步(读 ~/.deepx/meta.json)。
+// 跟 TUI 同步的 web UI 文案。lang 由后端快照 / lang 事件同步(读 ~/.zeepx/meta.json)。
 const I18N = {
   zh: {
     connected: '已连接',

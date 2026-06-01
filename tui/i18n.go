@@ -28,7 +28,7 @@ func CurrentLang() Lang {
 	return LangZH
 }
 
-// SetLang 切换语言并持久化到 ~/.deepx/meta.json。
+// SetLang 切换语言并持久化到 ~/.zeepx/meta.json。
 // 失败(权限/磁盘满)不致命,只是下次启动回退到默认中文。
 func SetLang(l Lang) {
 	if l != LangEN {
@@ -53,7 +53,7 @@ func T(key string) string {
 	return key
 }
 
-// loadLangFromDisk 从 ~/.deepx/meta.json 读语言。没设置 / 不识别回退中文。
+// loadLangFromDisk 从 ~/.zeepx/meta.json 读语言。没设置 / 不识别回退中文。
 func loadLangFromDisk() Lang {
 	if Lang(metaGet().Lang) == LangEN {
 		return LangEN
@@ -165,7 +165,7 @@ var translations = map[string]map[Lang]string{
 			"- `/auto` — 切回全工具模式(默认)\n" +
 			"- `/review` — 切到审核模式(Write/Update/Bash 需人工确认)\n" +
 			"- `/mode` — 显示当前模式\n" +
-			"- `/config` — 重新配置 API key (覆盖 `~/.deepx/model.yaml`)\n" +
+			"- `/config` — 重新配置 API key (覆盖 `~/.zeepx/model.yaml`)\n" +
 				"- `/provider` — 配置供应商 API key（弹窗）\n" +
 				"- `/switch` — 循环切换到下一个供应商\n" +
 			"- `/skills` — 列出可用 skill\n" +
@@ -184,7 +184,7 @@ var translations = map[string]map[Lang]string{
 			"- `/auto` — Switch back to full-tools mode (default)\n" +
 			"- `/review` — Switch to review mode (Write/Update/Bash require confirmation)\n" +
 			"- `/mode` — Show current mode\n" +
-			"- `/config` — Reconfigure API key (overwrites `~/.deepx/model.yaml`)\n" +
+			"- `/config` — Reconfigure API key (overwrites `~/.zeepx/model.yaml`)\n" +
 				"- `/provider` — Configure provider API keys (popup)\n" +
 				"- `/switch` — Cycle to next provider\n" +
 			"- `/skills` — List available skills\n" +
@@ -273,24 +273,24 @@ var translations = map[string]map[Lang]string{
 
 	// === Setup modal ===
 	"setup.title": {
-		LangZH: "🐋 deepx — 配置 API Key",
-		LangEN: "🐋 deepx — Configure API Key",
+		LangZH: "🐋 zeepx — 配置 API Key",
+		LangEN: "🐋 zeepx — Configure API Key",
 	},
 	"setup.hint.first_run": {
 		LangZH: "看起来这是首次启动。请粘贴你的 API key。\n" +
-			"配置会写入 ~/.deepx/model.yaml(权限 0600),之后启动不再询问。\n" +
+			"配置会写入 ~/.zeepx/model.yaml(权限 0600),之后启动不再询问。\n" +
 			"以后可直接编辑该文件,或在聊天中输入 /config 重开本面板。",
 		LangEN: "Looks like first launch. Paste your API key below.\n" +
-			"Config saves to ~/.deepx/model.yaml (perms 0600); won't ask again.\n" +
+			"Config saves to ~/.zeepx/model.yaml (perms 0600); won't ask again.\n" +
 			"Edit that file directly later, or type /config in chat to reopen.",
 	},
 	"setup.hint.reconfig": {
 		LangZH: "修改 API key — 旧值会被覆盖。\n" +
 			"提交后立即生效;Esc 取消不保存。\n" +
-			"如果你只想换 base_url / model id,直接编辑 ~/.deepx/model.yaml 重启即可。",
+			"如果你只想换 base_url / model id,直接编辑 ~/.zeepx/model.yaml 重启即可。",
 		LangEN: "Change API key — the old value will be overwritten.\n" +
 			"Saves take effect immediately; Esc to cancel.\n" +
-			"To change base_url / model id only, edit ~/.deepx/model.yaml directly and restart.",
+			"To change base_url / model id only, edit ~/.zeepx/model.yaml directly and restart.",
 	},
 	"setup.input_label": {LangZH: "API key:", LangEN: "API key:"},
 	"setup.error.empty": {
@@ -306,12 +306,12 @@ var translations = map[string]map[Lang]string{
 		LangEN: "Reload failed: %v",
 	},
 	"setup.error.required": {
-		LangZH: "需先填入 API key 才能继续 (Ctrl+C 退出 deepx)",
-		LangEN: "API key required to proceed (Ctrl+C to quit deepx)",
+		LangZH: "需先填入 API key 才能继续 (Ctrl+C 退出 zeepx)",
+		LangEN: "API key required to proceed (Ctrl+C to quit zeepx)",
 	},
 	"setup.footer.first_run": {
-		LangZH: "Enter 保存并继续 · Ctrl+C 退出 deepx",
-		LangEN: "Enter to save and continue · Ctrl+C to quit deepx",
+		LangZH: "Enter 保存并继续 · Ctrl+C 退出 zeepx",
+		LangEN: "Enter to save and continue · Ctrl+C to quit zeepx",
 	},
 	"setup.footer.reconfig": {
 		LangZH: "Enter 保存 · Esc 取消 · Ctrl+C 退出",

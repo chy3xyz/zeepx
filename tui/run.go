@@ -1,9 +1,9 @@
 package tui
 
 import (
-	"deepx/agent"
-	"deepx/config"
-	"deepx/web"
+	"zeepx/agent"
+	"zeepx/config"
+	"zeepx/web"
 	"os"
 
 	tea "charm.land/bubbletea/v2"

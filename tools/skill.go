@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"deepx/skill"
+	"zeepx/skill"
 )
 
 // currentSkillLoader 由 tui 启动时通过 SetSkillLoader 注入。
@@ -22,7 +22,7 @@ func SetSkillLoader(l *skill.Loader) {
 // 设计:
 //   - frontmatter 里的 name + description 已经在 system prompt 里挂过摘要列表,LLM
 //     看到合适的就调本工具拿正文
-//   - 项目级 (session/<sid>/skills/) 优先于全局 (~/.deepx/skills/),同名时覆盖
+//   - 项目级 (session/<sid>/skills/) 优先于全局 (~/.zeepx/skills/),同名时覆盖
 //   - 不做本会话缓存 —— LLM history 自带 tool result,重复调用本身少见
 func LoadSkill(args map[string]any) ToolResult {
 	if currentSkillLoader == nil {

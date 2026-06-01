@@ -1,7 +1,7 @@
 package tools
 
 import (
-	"deepx/ocr"
+	"zeepx/ocr"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,9 +10,9 @@ import (
 
 // ImgOCR 工具入口:对单张图片路径做 OCR,把识别出的文本返回给模型。
 // 用于不支持多模态输入的 LLM (例如 DeepSeek),由模型显式调用获取图片文字。
-// 内部走 PP-OCRv5_mobile det+rec ONNX,首次调用会下载 ~37MB 资产到 ~/.deepx/ocr/。
+// 内部走 PP-OCRv5_mobile det+rec ONNX,首次调用会下载 ~37MB 资产到 ~/.zeepx/ocr/。
 //
-// **副作用**:识别完成后(无论成功 / 失败),如果图片落在 ~/.deepx/ocr/cache/
+// **副作用**:识别完成后(无论成功 / 失败),如果图片落在 ~/.zeepx/ocr/cache/
 // (deepx 自己粘贴落盘的临时文件),自动删除避免缓存累积。
 // 用户传入的其他路径(workspace 内的源文件等)绝不删 — OCR 是"读"工具不是"清理"工具。
 func ImgOCR(args map[string]any) ToolResult {
@@ -55,8 +55,8 @@ func cleanupPastedImage(absPath string) {
 	if err != nil {
 		return
 	}
-	cacheDir := filepath.Join(home, ".deepx", "ocr", "cache")
-	// 必须用 filepath.Clean + HasPrefix + 分隔符,避免 "~/.deepx/ocr/cache_evil/x.png" 误匹配
+	cacheDir := filepath.Join(home, ".zeepx", "ocr", "cache")
+	// 必须用 filepath.Clean + HasPrefix + 分隔符,避免 "~/.zeepx/ocr/cache_evil/x.png" 误匹配
 	prefix := filepath.Clean(cacheDir) + string(os.PathSeparator)
 	if strings.HasPrefix(absPath, prefix) {
 		_ = os.Remove(absPath)

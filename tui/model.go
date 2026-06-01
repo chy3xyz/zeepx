@@ -2,13 +2,13 @@ package tui
 
 import (
 	"context"
-	"deepx/agent"
-	"deepx/agent/evolution"
-	"deepx/mcp"
-	"deepx/session"
-	"deepx/skill"
-	"deepx/tools"
-	"deepx/web"
+	"zeepx/agent"
+	"zeepx/agent/evolution"
+	"zeepx/mcp"
+	"zeepx/session"
+	"zeepx/skill"
+	"zeepx/tools"
+	"zeepx/web"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -40,7 +40,7 @@ type model struct {
 
 	input textarea.Model
 
-	// 整套连接配置 (per-role BaseURL/Model/APIKey),从 ~/.deepx/model.yaml 读取后传入。
+	// 整套连接配置 (per-role BaseURL/Model/APIKey),从 ~/.zeepx/model.yaml 读取后传入。
 	// 旧的 models ModelConfig 已替换为 ProviderManager,支持多 provider + 配额 + 回退。
 	pm *agent.ProviderManager
 
@@ -131,12 +131,12 @@ type model struct {
 	// 仅用于输入框上方的活动状态行,告诉用户"此刻在跑哪个工具"。
 	activeTool string
 
-	// session 是当前 workspace 的持久化句柄。启动时建/打开 ~/.deepx/sessions/{sid}/,
+	// session 是当前 workspace 的持久化句柄。启动时建/打开 ~/.zeepx/sessions/{sid}/,
 	// 写时机:user enter 后 + assistant 流结束(StreamDoneMsg)时各 append 一行。
 	// Memory 工具通过 tools.SetMemorySession 拿到同一句柄,扫 jsonl 命中关键词。
 	session *session.Manager
 
-	// skill 系统:启动时扫 ~/.deepx/skills/ + session.SkillsDir() 两个目录的 SKILL.md。
+	// skill 系统:启动时扫 ~/.zeepx/skills/ + session.SkillsDir() 两个目录的 SKILL.md。
 	//   - skillLoader 注入 tools.LoadSkill,LLM 调工具时按名取正文
 	//   - skillCatalog 在 system prompt 里挂"name + description"摘要,引导 LLM 决定要不要 LoadSkill
 	// 进程内不刷新 — 用户增删 skill 后重启 deepx。
@@ -315,7 +315,7 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 
 	wd, _ := os.Getwd()
 
-	// 当前 workspace 的会话持久化。建/打开 ~/.deepx/sessions/{sha1(wd)[:16]}/。
+	// 当前 workspace 的会话持久化。建/打开 ~/.zeepx/sessions/{sha1(wd)[:16]}/。
 	// 失败(权限/磁盘满)不致命 —— sess=nil 时 appendChat 跳过持久化,Memory 工具返回禁用提示。
 	sess, sessErr := session.New(wd)
 	if sessErr == nil {
@@ -326,14 +326,14 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 	// workspace 优先于 global,同名覆盖。任一目录不存在不报错。
 	// 用户没建任何 skill 时 catalog 为空,system prompt 不挂"Available Skills"段。
 	home, _ := os.UserHomeDir()
-	skill.ExtractBuiltins(home) // 解压内嵌 skill 到 ~/.deepx/skills/
+	skill.ExtractBuiltins(home) // 解压内嵌 skill 到 ~/.zeepx/skills/
 	workspaceSkillDirs := []string{
-		filepath.Join(wd, ".deepx", "skills"),
+		filepath.Join(wd, ".zeepx", "skills"),
 	}
 	globalSkillDirs := []string{
 		filepath.Join(home, ".agents", "skills"),
 		filepath.Join(home, ".claude", "skills"),
-		filepath.Join(home, ".deepx", "skills"),
+		filepath.Join(home, ".zeepx", "skills"),
 	}
 	loader := skill.New(workspaceSkillDirs, globalSkillDirs)
 	tools.SetSkillLoader(loader)
@@ -342,7 +342,7 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 	// 代码图谱:绑定到当前 workspace 根,懒构建(首次 CodeGraph 调用时才遍历解析)。
 	tools.SetCodeGraphRoot(wd)
 
-	// MCP:后台连接 ~/.deepx/mcp.json 里配置的 server,连上后把它们的工具注入给 LLM。
+	// MCP:后台连接 ~/.zeepx/mcp.json 里配置的 server,连上后把它们的工具注入给 LLM。
 	// 失败只记状态、不影响启动;没配置则什么都不做。
 	mcpMgr := mcp.NewManager()
 	mcpMgr.ConnectAll()
@@ -1599,7 +1599,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // 让不支持多模态输入的 LLM (例如 DeepSeek) 也能拿到图片信息——
 // 模型可通过 img_ocr 工具按路径识别图片内容。
 //
-// 设计:图片在 Ctrl+V 时就落盘到 ~/.deepx/ocr/cache/<ts>-<N>.png,
+// 设计:图片在 Ctrl+V 时就落盘到 ~/.zeepx/ocr/cache/<ts>-<N>.png,
 // 这里只做"占位符 → 路径"的文本替换,不再产出多模态 ContentParts。
 // 用户手动删掉的占位符对应的图片不会出现在最终消息里。
 func (m model) buildUserMessage(text string) agent.ChatMessage {
@@ -1621,14 +1621,14 @@ func (m model) buildUserMessage(text string) agent.ChatMessage {
 	return agent.ChatMessage{Role: "user", Content: replaced}
 }
 
-// saveAttachedImage 把刚粘贴的 PNG 字节写到 ~/.deepx/ocr/cache/ 下的新文件,
+// saveAttachedImage 把刚粘贴的 PNG 字节写到 ~/.zeepx/ocr/cache/ 下的新文件,
 // 返回该文件的绝对路径。失败时返回空串 + 错误,调用方决定怎么提示用户。
 func saveAttachedImage(data []byte, index int) (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		home = os.TempDir()
 	}
-	cacheDir := filepath.Join(home, ".deepx", "ocr", "cache")
+	cacheDir := filepath.Join(home, ".zeepx", "ocr", "cache")
 	if err := os.MkdirAll(cacheDir, 0755); err != nil {
 		return "", err
 	}
@@ -1692,7 +1692,7 @@ func roleKind(role string) string {
 	switch strings.ToLower(role) {
 	case "user", "you":
 		return kindUser
-	case "deepx", "assistant":
+	case "zeepx", "assistant":
 		return kindAssistant
 	case "tools", "tool":
 		return kindTools

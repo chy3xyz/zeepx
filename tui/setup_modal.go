@@ -1,8 +1,8 @@
 package tui
 
 import (
-	"deepx/agent"
-	"deepx/config"
+	"zeepx/agent"
+	"zeepx/config"
 	"fmt"
 	"strings"
 
@@ -121,12 +121,10 @@ func (m *model) submitSetup() tea.Cmd {
 		return nil
 	}
 	m.pm = agent.NewProviderManager(loaded)
+	pName, entry := m.pm.Resolve("flash")
+	m.activeProvider = pName
 	m.activeModelRole = "flash"
-	m.activeModelID = m.flashModelID()
-	if m.activeModelID == "" {
-		m.activeModelRole = "pro"
-		m.activeModelID = m.proModelID()
-	}
+	m.activeModelID = entry.Model
 	m.showSetup = false
 	m.setupRequired = false
 	m.setupErr = ""

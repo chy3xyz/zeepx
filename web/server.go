@@ -68,7 +68,7 @@ func (s *Server) Close() {
 func randomToken() string {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
-		return "deepx" // 极端兜底,实际 crypto/rand 不会失败
+		return "zeepx" // 极端兜底,实际 crypto/rand 不会失败
 	}
 	return hex.EncodeToString(b)
 }
@@ -78,7 +78,7 @@ func (s *Server) authed(r *http.Request) bool {
 	if r.URL.Query().Get("t") == s.token {
 		return true
 	}
-	if c, err := r.Cookie("deepx_token"); err == nil && c.Value == s.token {
+	if c, err := r.Cookie("zeepx_token"); err == nil && c.Value == s.token {
 		return true
 	}
 	return false
@@ -92,7 +92,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	// 首次带 token 访问 → 种 cookie,后续 API 请求免带 ?t=。
 	if r.URL.Query().Get("t") == s.token {
 		http.SetCookie(w, &http.Cookie{
-			Name: "deepx_token", Value: s.token, Path: "/", HttpOnly: true,
+			Name: "zeepx_token", Value: s.token, Path: "/", HttpOnly: true,
 		})
 	}
 	// 禁止浏览器缓存内嵌静态资源 —— go:embed 文件 modtime 为零值,否则浏览器会一直用旧的

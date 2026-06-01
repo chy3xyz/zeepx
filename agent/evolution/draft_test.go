@@ -46,7 +46,7 @@ func TestDraftCRUD(t *testing.T) {
 		t.Fatalf("PromoteDraft: %v", err)
 	}
 
-	skillPath := filepath.Join(home, ".deepx", "skills", "evolved", "test-skill", "SKILL.md")
+	skillPath := filepath.Join(home, ".zeepx", "skills", "evolved", "test-skill", "SKILL.md")
 	if _, err := os.Stat(skillPath); os.IsNotExist(err) {
 		t.Fatalf("SKILL.md not created at %s", skillPath)
 	}

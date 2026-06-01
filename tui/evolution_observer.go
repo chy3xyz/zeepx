@@ -2,8 +2,8 @@ package tui
 
 import (
 	"context"
-	"deepx/agent"
-	"deepx/agent/evolution"
+	"zeepx/agent"
+	"zeepx/agent/evolution"
 	"os"
 	"strings"
 )

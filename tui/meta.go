@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// meta 是 ~/.deepx/meta.json 的全局元数据,集中保存语言选择 + 升级检查缓存。
-// 之前分散在 ~/.deepx/lang(纯文本)和 ~/.deepx/upgrade_check.json(JSON)两个文件,
+// meta 是 ~/.zeepx/meta.json 的全局元数据,集中保存语言选择 + 升级检查缓存。
+// 之前分散在 ~/.zeepx/lang(纯文本)和 ~/.zeepx/upgrade_check.json(JSON)两个文件,
 // 现在收口到一个文件,新增全局配置项直接往这里加字段即可。
 type meta struct {
 	Lang             string    `json:"lang,omitempty"`               // "zh" / "en"
@@ -30,7 +30,7 @@ func metaPath() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".deepx", "meta.json")
+	return filepath.Join(home, ".zeepx", "meta.json")
 }
 
 // metaGet 返回当前 meta 的值拷贝。首次调用从磁盘加载(文件不存在时尝试从老的

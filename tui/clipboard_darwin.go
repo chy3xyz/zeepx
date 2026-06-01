@@ -12,7 +12,7 @@ import (
 // macOS 没有 cgo-free 的官方剪贴板二进制 API,osascript 是最干净的内置方案。
 // 剪贴板没有图片时 osascript 退出码非零,统一映射为 errNoClipboardImage。
 func readClipboardImage() ([]byte, error) {
-	tmp, err := os.CreateTemp("", "deepx-clip-*.png")
+	tmp, err := os.CreateTemp("", "zeepx-clip-*.png")
 	if err != nil {
 		return nil, fmt.Errorf("create temp file: %w", err)
 	}

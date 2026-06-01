@@ -17,8 +17,8 @@ import (
 
 // 版本相关常量。repo 写死指向上游,后续 fork 自己跑的话改这里。
 const (
-	githubRepoOwner = "chy3xyz"
-	githubRepoName  = "deepx-code"
+	githubRepoOwner = "n0x"
+	githubRepoName  = "zeepx-code"
 	upgradeCheckTTL = 6 * time.Hour // 缓存 6 小时,避免频繁打 GitHub API
 )
 
@@ -30,7 +30,7 @@ type upgradeCheckResult struct {
 }
 
 // checkForUpgradeCmd 返回一个 tea.Cmd 在后台异步检查新版本,完成后发 upgradeCheckResult。
-// 缓存(~/.deepx/meta.json)在 TTL 内且 latest 仍比当前新时直接复用,否则打 GitHub API。
+// 缓存(~/.zeepx/meta.json)在 TTL 内且 latest 仍比当前新时直接复用,否则打 GitHub API。
 // 失败(timeout / 4xx / 5xx)静默,不弹错误。
 //
 // "缓存 latest ≤ currentVersion" 视同过期重拉 —— 既然当前已经 ≥ 缓存里那个,缓存给不了
@@ -64,7 +64,7 @@ func fetchLatestRelease() (string, string, error) {
 		return "", "", err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "deepx-upgrade-check")
+	req.Header.Set("User-Agent", "zeepx-upgrade-check")
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", "", err
@@ -100,7 +100,7 @@ func upgradeCommand() string {
 
 // UpgradeHint 是提醒里展示给用户的升级指令 —— 短到不会折行,拖选粘贴一次就对。
 // 实际干活的是 `deepx upgrade` 子命令(见 RunUpgrade)。
-const UpgradeHint = "deepx upgrade"
+const UpgradeHint = "zeepx upgrade"
 
 // RunUpgrade 执行 `deepx upgrade`:重跑平台对应的安装脚本(从 GitHub Releases 拉最新
 // 二进制覆盖安装)。输出直通终端。供 main.go 在 `deepx upgrade` 子命令里调用。

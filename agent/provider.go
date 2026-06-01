@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"deepx/config"
+	"zeepx/config"
 )
 
 // QuotaTracker 内存态配额追踪,线程安全(agent goroutine + TUI goroutine 各读写)。
@@ -388,6 +388,20 @@ func (pm *ProviderManager) EntryForModel(providerName, modelID string) ModelEntr
 	}
 	return ModelEntry{}
 }
+
+// SwitchTo 手动切换到指定的 provider(供 /switch 命令使用)。
+func (pm *ProviderManager) SwitchTo(name string) bool {
+	pm.mu.Lock()
+	defer pm.mu.Unlock()
+	for _, s := range pm.providers {
+		if s.Name == name {
+			pm.active = name
+			return true
+		}
+	}
+	return false
+}
+
 
 func (pm *ProviderManager) findSlot(name string) *providerSlot {
 	for _, s := range pm.providers {

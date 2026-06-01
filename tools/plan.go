@@ -6,7 +6,7 @@ package tools
 
 func CreatePlan(args map[string]any) ToolResult {
 	return ToolResult{
-		Output:  "已注册规划 (deepx 已接收, 等待执行)。",
+		Output:  "已注册规划 (zeepx 已接收, 等待执行)。",
 		Success: true,
 	}
 }

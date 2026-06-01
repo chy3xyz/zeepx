@@ -1,7 +1,7 @@
 package tui
 
 import (
-	"deepx/agent/evolution"
+	"zeepx/agent/evolution"
 	"os"
 	"sort"
 	"strings"

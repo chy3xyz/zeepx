@@ -1,4 +1,4 @@
-// Package session 把当前 workspace 的对话内容持久化到 ~/.deepx/sessions/{sessionID}/。
+// Package session 把当前 workspace 的对话内容持久化到 ~/.zeepx/sessions/{sessionID}/。
 //
 // 设计要点:
 //   - sessionID = sha1(abs(workspace))[:16],workspace 切换自然换 session。
@@ -45,17 +45,17 @@ type SearchHit struct {
 type Manager struct {
 	workspace string
 	sessionID string
-	rootDir   string // ~/.deepx/sessions/{sessionID}
+	rootDir   string // ~/.zeepx/sessions/{sessionID}
 }
 
-// metaFile 是 ~/.deepx/sessions/{sid}/meta.json 的结构。
+// metaFile 是 ~/.zeepx/sessions/{sid}/meta.json 的结构。
 type metaFile struct {
 	Workspace  string    `json:"workspace"`
 	CreatedAt  time.Time `json:"created_at"`
 	LastSeenAt time.Time `json:"last_seen_at"`
 }
 
-// stateFile 是 ~/.deepx/sessions/{sid}/state.json 的结构。只放小而高频写的字段。
+// stateFile 是 ~/.zeepx/sessions/{sid}/state.json 的结构。只放小而高频写的字段。
 // 大块(摘要、上次 system 文本、上次 tool specs)各自存裸文件,避免高频写时整体重写大 JSON,
 // 也避免 tool specs JSON 被二次转义。见 summaryFile / lastPromptFile / lastToolsFile。
 type stateFile struct {
@@ -120,7 +120,7 @@ func New(workspace string) (*Manager, error) {
 	if err != nil {
 		return nil, fmt.Errorf("user home: %w", err)
 	}
-	root := filepath.Join(home, ".deepx", "sessions", sid)
+	root := filepath.Join(home, ".zeepx", "sessions", sid)
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return nil, fmt.Errorf("mkdir session: %w", err)
 	}

@@ -8,7 +8,7 @@
 package web
 
 import (
-	"deepx/agent"
+	"zeepx/agent"
 
 	tea "charm.land/bubbletea/v2"
 )

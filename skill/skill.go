@@ -11,7 +11,7 @@
 // 发现路径(同名时 workspace 覆盖 global,组内按 slice 顺序后者覆盖前者):
 //
 //	workspace 级:<wd>/.deepx/skills
-//	global 级:  ~/.agents/skills,~/.claude/skills,~/.deepx/skills
+//	global 级:  ~/.agents/skills,~/.claude/skills,~/.zeepx/skills
 //
 // global 多来源是为了兼容生态:已有 ~/.claude/skills / ~/.agents/skills 的用户能直接复用。
 // 项目级只认 <wd>/.deepx/skills,避免扫到项目自家叫 skills/ 的目录或其他工具的配置。

@@ -47,11 +47,11 @@ type EvolvedSkillMatch struct {
 
 // dirs returns evolution-related directory paths.
 func dirs(home, workspace string) (draftsDir, archiveDir, evolvedGlobal, evolvedProject string) {
-	base := filepath.Join(home, ".deepx", "evolution")
+	base := filepath.Join(home, ".zeepx", "evolution")
 	draftsDir = filepath.Join(base, "drafts")
 	archiveDir = filepath.Join(base, "archive")
-	evolvedGlobal = filepath.Join(home, ".deepx", "skills", "evolved")
-	evolvedProject = filepath.Join(workspace, ".deepx", "skills", "evolved")
+	evolvedGlobal = filepath.Join(home, ".zeepx", "skills", "evolved")
+	evolvedProject = filepath.Join(workspace, ".zeepx", "skills", "evolved")
 	return
 }
 

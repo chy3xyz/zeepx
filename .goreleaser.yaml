@@ -4,16 +4,16 @@
 
 version: 2
 
-project_name: deepx
+project_name: zeepx
 
 before:
   hooks:
     - go mod tidy
 
 builds:
-  - id: deepx
+  - id: zeepx
     main: ./
-    binary: deepx
+    binary: zeepx
     env:
       # 完全无 cgo:OCR 走 purego 运行时 dlopen,编译期不依赖 C 工具链,5 平台一份 runner 全搞定。
       - CGO_ENABLED=0
@@ -37,7 +37,7 @@ builds:
       - -X main.date={{.Date}}
       # 内嵌 skill 版本随发布版本走:发布版只在升级到新版本时刷新一次内置 skill,
       # 而不是像默认 "dev" 那样每次启动都重新解压(还会覆盖用户的本地修改)。
-      - -X deepx/skill.builtinVersion={{.Version}}
+      - -X zeepx/skill.builtinVersion={{.Version}}
 
 archives:
   - id: default
@@ -88,15 +88,15 @@ changelog:
 
 release:
   github:
-    owner: chy3xyz
-    name: deepx-code
+    owner: n0x
+    name: zeepx-code
   draft: false
   prerelease: auto
   name_template: "v{{.Version}}"
   header: |
-    deepx {{ .Tag }}
+    zeepx {{ .Tag }}
 
     一键安装(macOS / Linux):
     ```bash
-    curl -fsSL https://raw.githubusercontent.com/chy3xyz/deepx-code/main/scripts/install.sh | bash
+    curl -fsSL https://raw.githubusercontent.com/n0x/zeepx-code/main/scripts/install.sh | bash
     ```

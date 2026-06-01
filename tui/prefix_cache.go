@@ -7,9 +7,9 @@ import (
 	"sort"
 	"time"
 
-	"deepx/agent"
-	"deepx/mcp"
-	"deepx/tools"
+	"zeepx/agent"
+	"zeepx/mcp"
+	"zeepx/tools"
 
 	tea "charm.land/bubbletea/v2"
 )

@@ -1,8 +1,8 @@
 package main
 
 import (
-	"deepx/config"
-	"deepx/tui"
+	"zeepx/config"
+	"zeepx/tui"
 	"fmt"
 	"os"
 )
@@ -16,7 +16,7 @@ var (
 
 func main() {
 	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "-v" || os.Args[1] == "version") {
-		fmt.Printf("deepx %s (commit %s, built %s)\n", version, commit, date)
+		fmt.Printf("zeepx %s (commit %s, built %s)\n", version, commit, date)
 		return
 	}
 	if len(os.Args) > 1 && os.Args[1] == "upgrade" {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"deepx/session"
+	"zeepx/session"
 )
 
 // currentSession 由 tui 启动时通过 SetMemorySession 注入。

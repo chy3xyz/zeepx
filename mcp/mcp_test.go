@@ -78,7 +78,7 @@ func TestClientHandshakeAndCall(t *testing.T) {
 }
 
 func TestConfigRoundTrip(t *testing.T) {
-	// 用临时 HOME 隔离 ~/.deepx/mcp.json
+	// 用临时 HOME 隔离 ~/.zeepx/mcp.json
 	t.Setenv("HOME", t.TempDir())
 	if got, _ := LoadConfig(); len(got) != 0 {
 		t.Fatalf("初始应为空, got %+v", got)

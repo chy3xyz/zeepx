@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>deepx web</title>
+  <title>zeepx web</title>
   <link rel="stylesheet" href="styles.css" />
   <script src="vendor/vue.global.prod.js"></script>
   <script src="vendor/marked.min.js"></script>
@@ -11,7 +11,7 @@
 <body>
   <div id="app">
     <header class="topbar">
-      <div class="brand">deepx<span class="brand-sub">web</span></div>
+      <div class="brand">zeepx<span class="brand-sub">web</span></div>
       <div class="conn" :class="connected ? 'on' : 'off'">
         <span class="dot"></span>{{ connected ? t('connected') : t('reconnecting') }}
       </div>
@@ -23,12 +23,12 @@
       <section class="chat">
         <div class="messages" ref="msgList">
           <div v-for="(m, i) in messages" :key="i" class="msg" :class="m.role">
-            <div class="role">{{ m.role === 'user' ? t('you') : 'deepx' }}</div>
+            <div class="role">{{ m.role === 'user' ? t('you') : 'zeepx' }}</div>
             <div v-if="m.role === 'user'" class="bubble user-text">{{ m.content }}</div>
             <div v-else class="bubble md" v-html="render(m.content)"></div>
           </div>
           <div v-if="thinking" class="msg assistant">
-            <div class="role">deepx</div>
+            <div class="role">zeepx</div>
             <div class="bubble typing"><span></span><span></span><span></span></div>
           </div>
         </div>

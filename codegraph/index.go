@@ -45,7 +45,7 @@ func (s Status) Token() string {
 // 注意:按目录"名"匹配,只列不易和源码目录重名的;以 "." 开头的目录在遍历时统一跳过,不必在此重复列。
 var skipDirs = map[string]bool{
 	".git": true, ".hg": true, ".svn": true,
-	"node_modules": true, "vendor": true, ".deepx": true,
+	"node_modules": true, "vendor": true, ".deepx": true, ".zeepx": true,
 	"dist": true, "build": true, "target": true, ".next": true,
 	// 各语言依赖 / 缓存 / 构建产物
 	"bower_components": true, "Pods": true, "__pycache__": true,

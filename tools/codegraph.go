@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"deepx/codegraph"
+	"zeepx/codegraph"
 )
 
 // cgIndex 是当前 workspace 的代码图谱,由 SetCodeGraphRoot 在 tui 启动时注入。

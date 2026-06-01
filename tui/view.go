@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"deepx/tools"
+	"zeepx/tools"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"

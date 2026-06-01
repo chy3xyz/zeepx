@@ -388,7 +388,7 @@ var Tools = []Tool{
 			"9. 需要高质量创作(长文档 / 设计稿 / 详细方案)\n" +
 			"10. 上下文接近窗口限制(history 占比 > 70%),需要更大窗口模型\n\n" +
 			"**何时别调**:简单单步任务(读单文件、一行替换、直接答事实、跑 ls/grep)用 flash 足够,不要无脑升级。\n\n" +
-			"已经在 pro 时调用是 no-op(deepx 会返回提示但不报错)。",
+			"已经在 pro 时调用是 no-op(zeepx 会返回提示但不报错)。",
 		Parameters: ToolParam{
 			Type: "object",
 			Properties: map[string]PropDef{
@@ -416,7 +416,7 @@ var Tools = []Tool{
 			"  • `flash` — 机械步骤:读文件 / grep / ls / git status / 统计行数\n" +
 			"  • `pro` — 思考步骤:分析 / 代码评审 / 根因排查 / 最终汇总\n\n" +
 			"**并发原则**: 默认不写 depends_on，只有某步骤确实必须等另一步完成才加。优先并发，而非串行。\n\n" +
-			"**执行 & 返回值**: 按 DAG 依赖关系并发执行所有节点,返回每个节点的执行汇总(每行一个节点 + 状态 + 简短结果)。拿到汇总后只需给用户写一段简洁的最终总结,不要再做实际工作(状态由 deepx 自维护)。",
+			"**执行 & 返回值**: 按 DAG 依赖关系并发执行所有节点,返回每个节点的执行汇总(每行一个节点 + 状态 + 简短结果)。拿到汇总后只需给用户写一段简洁的最终总结,不要再做实际工作(状态由 zeepx 自维护)。",
 		Parameters: ToolParam{
 			Type: "object",
 			Properties: map[string]PropDef{
@@ -447,7 +447,7 @@ var Tools = []Tool{
 	{
 		Name: "UpdatePlanStatus",
 		Description: "更新某个 plan 节点的执行状态。每开始一个 plan 前调用一次(status=running),完成或失败时再调一次(status=done/failed)。summary 是可选的一段简短结论。" +
-			"deepx 用这些状态实时驱动右栏 Current Plan 区的显示。",
+			"zeepx 用这些状态实时驱动右栏 Current Plan 区的显示。",
 		Parameters: ToolParam{
 			Type: "object",
 			Properties: map[string]PropDef{

@@ -36,13 +36,13 @@ var (
 	globalOnce sync.Once
 )
 
-// DefaultCacheDir 默认资产缓存目录: ~/.deepx/ocr/
+// DefaultCacheDir 默认资产缓存目录: ~/.zeepx/ocr/
 func DefaultCacheDir() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return filepath.Join(os.TempDir(), "deepx", "ocr")
+		return filepath.Join(os.TempDir(), "zeepx", "ocr")
 	}
-	return filepath.Join(home, ".deepx", "ocr")
+	return filepath.Join(home, ".zeepx", "ocr")
 }
 
 // Global 返回进程全局 OCR 实例 (惰性初始化,资产未就绪时返回未 Load 的实例)。

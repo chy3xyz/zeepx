@@ -120,7 +120,7 @@ func TestServerAuthAndCallbacks(t *testing.T) {
 	}
 	idxBody, _ := readAllString(resp)
 	resp.Body.Close()
-	if resp.StatusCode != 200 || !strings.Contains(idxBody, "deepx web") {
+	if resp.StatusCode != 200 || !strings.Contains(idxBody, "zeepx web") {
 		t.Fatalf("index want 200 + embedded html, got %d (len=%d)", resp.StatusCode, len(idxBody))
 	}
 

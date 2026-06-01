@@ -1,4 +1,4 @@
-// Package config 负责 ~/.deepx/model.yaml 的读写。
+// Package config 负责 ~/.zeepx/model.yaml 的读写。
 //
 // YAML 结构 — 多 provider 格式(新):
 //
@@ -198,7 +198,7 @@ func (c *Config) WebPort() int {
 }
 
 const (
-	dirName  = ".deepx"
+	dirName  = ".zeepx"
 	fileName = "model.yaml"
 
 	defaultBaseURL       = "https://api.deepseek.com"
@@ -215,7 +215,7 @@ const (
 	kimiProModel         = "kimi-k2.6"
 )
 
-// Path 返回 ~/.deepx/model.yaml 绝对路径。
+// Path 返回 ~/.zeepx/model.yaml 绝对路径。
 func Path() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -264,7 +264,7 @@ func defaultContextWindow(model string) int {
 	if strings.Contains(lower, "deepseek") {
 		return 1_048_576
 	}
-	if strings.Contains(lower, "mi-mo") || strings.Contains(lower, "mimo") {
+	if strings.Contains(lower, "mimo") {
 		if strings.Contains(lower, "pro") {
 			return 1_048_576
 		}
@@ -279,7 +279,7 @@ func defaultContextWindow(model string) int {
 	return 65_536
 }
 
-// Load 从 ~/.deepx/model.yaml 读配置。
+// Load 从 ~/.zeepx/model.yaml 读配置。
 func Load() (*Config, error) {
 	p, err := Path()
 	if err != nil {
@@ -313,7 +313,7 @@ func Load() (*Config, error) {
 	return &c, nil
 }
 
-// Save 写配置到 ~/.deepx/model.yaml。
+// Save 写配置到 ~/.zeepx/model.yaml。
 func Save(c *Config) error {
 	p, err := Path()
 	if err != nil {

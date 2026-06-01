@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"deepx/mcp"
+	"zeepx/mcp"
 
 	"charm.land/lipgloss/v2"
 )

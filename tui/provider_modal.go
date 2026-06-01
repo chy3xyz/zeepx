@@ -1,8 +1,8 @@
 package tui
 
 import (
-	"deepx/agent"
-	"deepx/config"
+	"zeepx/agent"
+	"zeepx/config"
 	"fmt"
 	"os"
 	"strings"
@@ -76,19 +76,29 @@ func (m *model) submitProviderApiKey() {
 	if err != nil {
 		cfg = &config.Config{Providers: make(map[string]*config.ProviderEntry)}
 	}
-
-	// 初始化 provider entry 如果不存在
-	if _, ok := cfg.Providers[name]; !ok {
-		cfg.Providers[name] = providerDefaults(name)
+	// Load 可能成功但 Providers map 为 nil(旧格式 config 只有 flash/pro)
+	if cfg.Providers == nil {
+		cfg.Providers = make(map[string]*config.ProviderEntry)
 	}
-	entry := cfg.Providers[name]
 
-	// 填 api key 到 flash 和 pro(若存在)
-	if entry.Flash != nil {
-		entry.Flash.APIKey = key
+	// 总是用 defaults 覆盖 model/baseURL,防止旧错误 model 名残留。
+	// 已存在的 entry 只保留 quota / pricing / cache_ttl 等用户可能改过的字段。
+	defaults := providerDefaults(name)
+	if existing, ok := cfg.Providers[name]; ok {
+		// 保留已有的非模型字段(如用户改过的 quota)
+		defaults.Quota = existing.Quota
+		defaults.Pricing = existing.Pricing
+		if existing.CacheTTL != "" {
+			defaults.CacheTTL = existing.CacheTTL
+		}
 	}
-	if entry.Pro != nil {
-		entry.Pro.APIKey = key
+	cfg.Providers[name] = defaults
+	// 填 api key 到 flash 和 pro
+	if defaults.Flash != nil {
+		defaults.Flash.APIKey = key
+	}
+	if defaults.Pro != nil {
+		defaults.Pro.APIKey = key
 	}
 
 	if err := config.Save(cfg); err != nil {
@@ -96,14 +106,19 @@ func (m *model) submitProviderApiKey() {
 		return
 	}
 
-	// 重新加载并更新 ProviderManager
+	// 重新加载并更新 ProviderManager,并切到刚配置的 provider
 	loaded, err := config.Load()
 	if err == nil {
 		m.pm = agent.NewProviderManager(loaded)
+		m.pm.SwitchTo(name)
+		m.activeProvider = name
+		_, currentEntry := m.pm.Resolve("flash")
+		m.activeModelRole = "flash"
+		m.activeModelID = currentEntry.Model
 	}
 
 	path, _ := config.Path()
-	m.appendChat("System", fmt.Sprintf("%s API key 已保存到 %s", name, path))
+	m.appendChat("System", fmt.Sprintf("%s API key 已保存到 %s (%s)", name, path, m.activeProvider))
 	m.closeProviderModal()
 }
 
@@ -121,8 +136,8 @@ func providerDefaults(name string) *config.ProviderEntry {
 	case "xiaomi-mimo":
 		return &config.ProviderEntry{
 			Priority: 2,
-			Flash:    &config.ModelEntry{BaseURL: "https://token-plan-cn.xiaomimimo.com/v1", Model: "MiMo-V2.5"},
-			Pro:      &config.ModelEntry{BaseURL: "https://token-plan-cn.xiaomimimo.com/v1", Model: "MiMo-V2.5-Pro"},
+			Flash:    &config.ModelEntry{BaseURL: "https://token-plan-cn.xiaomimimo.com/v1", Model: "mimo-v2.5"},
+			Pro:      &config.ModelEntry{BaseURL: "https://token-plan-cn.xiaomimimo.com/v1", Model: "mimo-v2.5-pro"},
 			CacheTTL: "30m",
 		}
 	case "kimi":

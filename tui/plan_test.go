@@ -1,7 +1,7 @@
 package tui
 
 import (
-	"deepx/agent"
+	"zeepx/agent"
 	"strings"
 	"testing"
 )

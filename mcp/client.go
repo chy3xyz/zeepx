@@ -87,7 +87,7 @@ func Connect(cfg ServerConfig) (*Client, error) {
 	initParams := map[string]any{
 		"protocolVersion": protocolVersion,
 		"capabilities":    map[string]any{},
-		"clientInfo":      map[string]any{"name": "deepx", "version": "1"},
+		"clientInfo":      map[string]any{"name": "zeepx", "version": "1"},
 	}
 	if _, err := t.call("initialize", initParams); err != nil {
 		c.Close()

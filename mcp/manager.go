@@ -8,7 +8,7 @@ import (
 	"sort"
 	"sync"
 
-	"deepx/tools"
+	"zeepx/tools"
 )
 
 // ServerConfig 是一个 MCP server 的配置。URL 非空 = http(Streamable HTTP)传输;
@@ -22,20 +22,20 @@ type ServerConfig struct {
 	Headers map[string]string `json:"headers,omitempty"`
 }
 
-// configFile 是 MCP server 配置的落盘位置:~/.deepx/mcp.json。
+// configFile 是 MCP server 配置的落盘位置:~/.zeepx/mcp.json。
 func configFile() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".deepx", "mcp.json"), nil
+	return filepath.Join(home, ".zeepx", "mcp.json"), nil
 }
 
 type configDoc struct {
 	Servers []ServerConfig `json:"servers"`
 }
 
-// LoadConfig 读取 ~/.deepx/mcp.json;文件不存在返回空列表(非错误)。
+// LoadConfig 读取 ~/.zeepx/mcp.json;文件不存在返回空列表(非错误)。
 func LoadConfig() ([]ServerConfig, error) {
 	path, err := configFile()
 	if err != nil {
@@ -55,7 +55,7 @@ func LoadConfig() ([]ServerConfig, error) {
 	return doc.Servers, nil
 }
 
-// SaveConfig 原子写回 ~/.deepx/mcp.json。
+// SaveConfig 原子写回 ~/.zeepx/mcp.json。
 func SaveConfig(servers []ServerConfig) error {
 	path, err := configFile()
 	if err != nil {

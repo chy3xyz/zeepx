@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"deepx/tools"
+	"zeepx/tools"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -67,6 +67,7 @@ type ProviderSwitchMsg struct {
 	To     string // 新 provider 名
 	Role   string // "flash" or "pro"
 	Reason string // "quota_exhausted" / "api_error" / "auto_continue"
+	Err    error  // 原始 API 错误(Reason == "api_error" 时携带)
 }
 
 // HistoryUpdateMsg 让 UI 用最新的 history 替换本地副本(包含 assistant tool_calls / tool 结果)
@@ -467,7 +468,7 @@ func StartStream(
 						ch <- StreamErrMsg{fmt.Errorf("所有 provider 配额已耗尽(%s)", providerName)}
 						return
 					}
-					ch <- ProviderSwitchMsg{From: providerName, To: fallbackName, Role: role, Reason: "quota_exhausted"}
+					ch <- ProviderSwitchMsg{From: providerName, To: fallbackName, Role: role, Reason: "quota_exhausted", Err: fmt.Errorf("配额不足")}
 					providerName = fallbackName
 					currentEntry = fallbackEntry
 				}
@@ -488,7 +489,7 @@ func StartStream(
 						ch <- StreamErrMsg{err}
 						return
 					}
-					ch <- ProviderSwitchMsg{From: providerName, To: fallbackName, Role: role, Reason: "api_error"}
+					ch <- ProviderSwitchMsg{From: providerName, To: fallbackName, Role: role, Reason: "api_error", Err: err}
 					providerName = fallbackName
 					currentEntry = fallbackEntry
 					// 重试当前轮次
@@ -689,7 +690,7 @@ func StartStream(
 			}
 			convo = append([]ChatMessage(nil), convo[cutIdx:]...)
 
-			ch <- ProviderSwitchMsg{From: providerName, To: providerName, Role: role, Reason: "auto_continue"}
+			ch <- ProviderSwitchMsg{From: providerName, To: providerName, Role: role, Reason: "auto_continue", Err: nil}
 		}
 	}()
 
