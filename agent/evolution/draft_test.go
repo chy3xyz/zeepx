@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestDraftCRUD(t *testing.T) {
@@ -134,5 +135,53 @@ func TestListEvolved(t *testing.T) {
 	}
 	if evolved[0].Name != "my-skill" {
 		t.Errorf("name = %q", evolved[0].Name)
+	}
+}
+
+func TestRejectDraft(t *testing.T) {
+	home := t.TempDir()
+	ws := t.TempDir()
+
+	d := &Draft{
+		DraftFrontmatter: DraftFrontmatter{Name: "test-reject", Description: "x", Scope: "global"},
+		Body:             "body",
+	}
+	if err := SaveDraft(home, ws, d); err != nil {
+		t.Fatalf("SaveDraft: %v", err)
+	}
+
+	metas, _ := ListDrafts(home, ws)
+	if len(metas) != 1 {
+		t.Fatal("expected 1 draft")
+	}
+
+	if err := RejectDraft(home, ws, metas[0]); err != nil {
+		t.Fatalf("RejectDraft: %v", err)
+	}
+
+	metas, _ = ListDrafts(home, ws)
+	if len(metas) != 0 {
+		t.Fatal("expected 0 drafts after reject")
+	}
+}
+
+func TestListDraftsNoDir(t *testing.T) {
+	home := t.TempDir()
+	ws := t.TempDir()
+	metas, err := ListDrafts(home, ws)
+	if err != nil {
+		t.Fatalf("ListDrafts on non-existent dir: %v", err)
+	}
+	if len(metas) != 0 {
+		t.Fatal("expected empty list for non-existent dir")
+	}
+}
+
+func TestExpireDraftsNoDir(t *testing.T) {
+	home := t.TempDir()
+	ws := t.TempDir()
+	err := ExpireDrafts(home, ws, time.Hour)
+	if err != nil {
+		t.Fatalf("ExpireDrafts on non-existent dir: %v", err)
 	}
 }

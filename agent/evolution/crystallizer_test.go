@@ -119,3 +119,34 @@ func contains(s, sub string) bool {
 	}
 	return false
 }
+
+func TestShouldMerge(t *testing.T) {
+	// Similar: dedupSimilarity splits on whitespace, so use multi-word names
+	// to ensure tokens overlap enough to hit the 0.8 threshold.
+	newDraft := &Draft{
+		DraftFrontmatter: DraftFrontmatter{Name: "zig module pattern", Tags: []string{"zig", "evolved"}},
+	}
+	existing := []DraftMeta{
+		{Name: "zig module", Tags: []string{"zig", "pattern", "evolved"}},
+		{Name: "python flask", Tags: []string{"python"}},
+	}
+	if _, merged := ShouldMerge(newDraft, existing); !merged {
+		t.Error("should merge with similar zig module")
+	}
+
+	// Dissimilar
+	newDraft2 := &Draft{
+		DraftFrontmatter: DraftFrontmatter{Name: "react component", Tags: []string{"react", "jsx"}},
+	}
+	if _, merged := ShouldMerge(newDraft2, existing); merged {
+		t.Error("should not merge with dissimilar skills")
+	}
+}
+
+func TestDedupSimilarityEmpty(t *testing.T) {
+	d1 := &Draft{DraftFrontmatter: DraftFrontmatter{Name: "", Tags: []string{}}}
+	d2 := &Draft{DraftFrontmatter: DraftFrontmatter{Name: "", Tags: []string{}}}
+	if dedupSimilarity(d1, d2) != 0.0 {
+		t.Error("empty drafts should have 0 similarity")
+	}
+}
