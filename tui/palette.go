@@ -33,7 +33,7 @@ func slashCommands() []struct{ name, desc string } {
 		{"/init", T("cmd.init.desc")},
 		{"/compact", T("cmd.compact.desc")},
 		{"/cost", T("cmd.cost.desc")},
-			{"/search", T("cmd.search.desc")},
+		{"/search", T("cmd.search.desc")},
 		{"/help", T("cmd.help.desc")},
 	}
 }
