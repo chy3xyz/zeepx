@@ -110,7 +110,12 @@ func tabComplete(value string, cursor int) (string, bool) {
 			}
 			relToHome, err := filepath.Rel(home, absPath)
 			if err == nil && !strings.HasPrefix(relToHome, "..") {
-				return textBefore[:wordStart] + "~/" + strings.TrimSuffix(relToHome, "/") + suffixDir(relToHome) + textAfter, true
+				result := "~/" + relToHome
+					// filepath.Rel strips trailing / — re-add for dirs
+					if isDir && !strings.HasSuffix(result, "/") {
+						result += "/"
+					}
+					return textBefore[:wordStart] + result + textAfter, true
 			}
 			return textBefore[:wordStart] + absPath + textAfter, true
 		} else {
@@ -136,14 +141,6 @@ func tabComplete(value string, cursor int) (string, bool) {
 	}
 
 	return value, false
-}
-
-// suffixDir returns "/" if path ends with "/", else "".
-func suffixDir(path string) string {
-	if strings.HasSuffix(path, "/") {
-		return "/"
-	}
-	return ""
 }
 
 func commonStringPrefix(a, b string) string {
