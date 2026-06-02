@@ -199,6 +199,12 @@ type model struct {
 	evolveTurnSnap   evolution.SessionSnapshot // 本轮快照,StreamDoneMsg 后填充
 	crystallizer     *evolution.Crystallizer
 
+	// AskUserQuestion modal state
+	askMsg         *agent.AskUserMsg
+	askQuestionIdx int
+	askOptionIdx   int
+	askSelected    []map[int]bool // per-question option selection state
+
 	// 版本信息。version 是 build 时注入的当前版本号(go build 默认 "dev")。
 	// latestVersion 是异步检查得到的 GitHub latest release,空则没检查到 / 网络失败。
 	// upgradeAvailable 由 versionNewer(latestVersion, version) 算出,渲染时用来决定是否
@@ -1060,6 +1066,72 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 
+		// AskUserQuestion modal
+		if m.askMsg != nil {
+			q := m.askMsg.Questions[m.askQuestionIdx]
+			switch msg.String() {
+			case "up", "k":
+				if m.askOptionIdx > 0 {
+					m.askOptionIdx--
+				}
+			case "down", "j":
+				if m.askOptionIdx < len(q.Options)-1 {
+					m.askOptionIdx++
+				}
+			case " ":
+				if q.MultiSelect {
+					m.askSelected[m.askQuestionIdx][m.askOptionIdx] = !m.askSelected[m.askQuestionIdx][m.askOptionIdx]
+				} else {
+					// Single select: clear others, set current
+					for i := range q.Options {
+						m.askSelected[m.askQuestionIdx][i] = false
+					}
+					m.askSelected[m.askQuestionIdx][m.askOptionIdx] = true
+				}
+			case "enter":
+				if !q.MultiSelect {
+					// Ensure something is selected
+					has := false
+					for i := range q.Options {
+						if m.askSelected[m.askQuestionIdx][i] {
+							has = true
+							break
+						}
+					}
+					if !has {
+						m.askSelected[m.askQuestionIdx][m.askOptionIdx] = true
+					}
+				}
+				if m.askQuestionIdx < len(m.askMsg.Questions)-1 {
+					m.askQuestionIdx++
+					m.askOptionIdx = 0
+				} else {
+					// Submit all answers
+					answers := make([]agent.AskUserAnswer, len(m.askMsg.Questions))
+					for i, qq := range m.askMsg.Questions {
+						answers[i].Question = qq.Question
+						for j, opt := range qq.Options {
+							if m.askSelected[i][j] {
+								answers[i].Answers = append(answers[i].Answers, opt.Label)
+							}
+						}
+					}
+					m.askMsg.ReplyCh <- answers
+					m.askMsg = nil
+					m.askSelected = nil
+					m.input.Focus()
+				}
+			case "esc", "ctrl+c":
+				// Cancel: return empty answers
+				answers := make([]agent.AskUserAnswer, len(m.askMsg.Questions))
+				m.askMsg.ReplyCh <- answers
+				m.askMsg = nil
+				m.askSelected = nil
+				m.input.Focus()
+			}
+			return m, nil
+		}
+
 		// 命令 palette 导航键拦截。palette 由 input value 的 "/" 前缀触发,
 		// 这里只在 palette 打开时消费 ↑/↓/Tab,其他键继续往下走交给 textinput。
 		if matches := filterSlashCommands(m.input.Value()); len(matches) > 0 {
@@ -1413,6 +1485,22 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			m.refreshViewport()
 			return m, agent.ListenToStream(m.streamCh)
+
+		case agent.AskUserMsg:
+		m.askMsg = &msg
+		m.askQuestionIdx = 0
+		m.askOptionIdx = 0
+		m.askSelected = make([]map[int]bool, len(msg.Questions))
+		for i, q := range msg.Questions {
+			m.askSelected[i] = make(map[int]bool)
+			if !q.MultiSelect {
+				// Single select: default to first option
+				m.askSelected[i][0] = true
+			}
+		}
+		m.input.Blur()
+		m.refreshViewport()
+		return m, nil
 
 		case agent.PlanCreatedMsg:
 		if m.streamCh == nil {

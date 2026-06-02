@@ -83,6 +83,33 @@ type PrefixSnapshotMsg struct {
 	ToolSpecsJSON string
 }
 
+
+	// AskUserMsg 通知 UI 显示问题并获得用户回答。
+	// 通过 ReplyCh 阻塞等待用户选择结果。
+	type AskUserMsg struct {
+		Questions []AskUserQuestion
+		ReplyCh   chan []AskUserAnswer
+	}
+
+	// AskUserQuestion 是一个待用户回答的问题。
+	type AskUserQuestion struct {
+		Question    string
+		Header      string
+		Options     []AskUserOption
+		MultiSelect bool
+	}
+
+	// AskUserOption 是问题的一个可选项。
+	type AskUserOption struct {
+		Label       string
+		Description string
+	}
+
+	// AskUserAnswer 是用户对某个问题的回答。
+	type AskUserAnswer struct {
+		Question string
+		Answers  []string
+	}
 // === OpenAI 协议结构 ===
 
 // ChatMessage 是历史记录与请求体共用的消息结构。
@@ -642,6 +669,24 @@ func StartStream(
 									Success: true,
 								}
 							}
+						}
+					case "AskUserQuestion":
+						qs, perr := parseAskUserArgs(tc.Function.Arguments)
+						if perr != nil {
+							result = tools.ToolResult{Output: perr.Error(), Success: false}
+						} else {
+							replyCh := make(chan []AskUserAnswer, 1)
+							ch <- AskUserMsg{Questions: qs, ReplyCh: replyCh}
+							answers := <-replyCh
+							// Format answers as tool result
+							var sb strings.Builder
+							for i, a := range answers {
+								if i > 0 {
+									sb.WriteString("\n")
+								}
+								sb.WriteString(fmt.Sprintf("**%s**: %s", a.Question, strings.Join(a.Answers, ", ")))
+							}
+							result = tools.ToolResult{Output: sb.String(), Success: true}
 						}
 					default:
 						result = executeTool(tc, mode)

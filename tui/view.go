@@ -215,6 +215,9 @@ func (m model) View() tea.View {
 	}
 
 	// modal 覆盖在主 UI 上居中显示。
+	if m.askMsg != nil {
+		mainUI = overlayCentered(mainUI, m.renderAskModal(*m.askMsg), m.width, m.height)
+	}
 	if m.showSetup {
 		mainUI = overlayCentered(mainUI, m.setupModalBlock(), m.width, m.height)
 	}
@@ -243,7 +246,7 @@ func (m model) View() tea.View {
 	// modal 打开时不显示真实光标 —— 避免光标卡在 modal 背后。
 	// cursorBlinkOff 由 cursorBlinkTickMsg 600ms 切一次:亮时塞 Cursor,灭时不塞 —
 	// 不依赖终端的 DECSCUSR blink 支持,VS Code 终端等也能闪。
-	if !m.showSetup && !m.showLangModal && !m.showMcpAdd && !m.showMcpDelete && !m.showProviderModal && !m.showEvolveReview && !m.reviewPending && !m.cursorBlinkOff {
+	if !m.showSetup && !m.showLangModal && !m.showMcpAdd && !m.showMcpDelete && !m.showProviderModal && !m.showEvolveReview && !m.reviewPending && m.askMsg == nil && !m.cursorBlinkOff {
 		if c := m.input.Cursor(); c != nil {
 			c.Position.X += inputGutterWidth
 			c.Position.Y += bodyH + inputTopPad

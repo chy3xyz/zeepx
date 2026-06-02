@@ -164,3 +164,40 @@ func parseSwitchModelReason(rawArgs string) string {
 	_ = json.Unmarshal([]byte(rawArgs), &p)
 	return p.Reason
 }
+
+// parseAskUserArgs 把 LLM 调用 AskUserQuestion 时传来的原始 JSON arguments
+// 解码成 []AskUserQuestion。参数缺失或不合法返回 error。
+func parseAskUserArgs(rawArgs string) ([]AskUserQuestion, error) {
+	var args struct {
+		Questions []struct {
+			Question    string `json:"question"`
+			Header      string `json:"header"`
+			Options     []struct {
+				Label       string `json:"label"`
+				Description string `json:"description"`
+			} `json:"options"`
+			MultiSelect bool `json:"multiSelect"`
+		} `json:"questions"`
+	}
+	if err := json.Unmarshal([]byte(rawArgs), &args); err != nil {
+		return nil, fmt.Errorf("parse AskUserQuestion args: %w", err)
+	}
+	if len(args.Questions) == 0 {
+		return nil, fmt.Errorf("AskUserQuestion requires at least 1 question")
+	}
+	out := make([]AskUserQuestion, len(args.Questions))
+	for i, q := range args.Questions {
+		out[i] = AskUserQuestion{
+			Question:    q.Question,
+			Header:      q.Header,
+			MultiSelect: q.MultiSelect,
+		}
+		for _, o := range q.Options {
+			out[i].Options = append(out[i].Options, AskUserOption{
+				Label:       o.Label,
+				Description: o.Description,
+			})
+		}
+	}
+	return out, nil
+}

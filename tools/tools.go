@@ -31,6 +31,8 @@ type PropDef struct {
 	Description string         `json:"description,omitempty"`
 	Items       map[string]any `json:"items,omitempty"`
 	Enum        []string       `json:"enum,omitempty"`
+	MinItems    *int           `json:"minItems,omitempty"`
+	MaxItems    *int           `json:"maxItems,omitempty"`
 }
 
 // ToolResult 调用结果
@@ -83,6 +85,11 @@ func ParseArgs(raw string) (map[string]any, error) {
 		return nil, err
 	}
 	return args, nil
+}
+
+// intPtr 返回指向 n 的指针,用于构造含有 MinItems/MaxItems 等可选字段的 PropDef。
+func intPtr(n int) *int {
+	return &n
 }
 
 // 工具定义列表
@@ -493,4 +500,62 @@ var Tools = []Tool{
 		ReadOnly: true,
 		// Roles 留空 = 所有角色可见;子 agent 由其系统提示词禁止使用(同 CreatePlan)。
 	},
+
+		{
+			Name:        "AskUserQuestion",
+			Description: "Ask the user one or more clarifying questions. Use when requirements are ambiguous or you need to choose between multiple valid approaches. Each question has a header, question text, 2-4 options, and a multiSelect flag.",
+			Parameters: ToolParam{
+				Type: "object",
+				Properties: map[string]PropDef{
+					"questions": {
+						Type:        "array",
+						Description: "Array of questions to ask the user (1-4 questions)",
+						Items: map[string]any{
+							"type": "object",
+							"properties": map[string]any{
+								"question": map[string]any{
+									"type":        "string",
+									"description": "The complete question to ask the user",
+								},
+								"header": map[string]any{
+									"type":        "string",
+									"description": "Very short label for this question (max 12 chars)",
+								},
+								"options": map[string]any{
+									"type": "array",
+									"items": map[string]any{
+										"type": "object",
+										"properties": map[string]any{
+											"label": map[string]any{
+												"type":        "string",
+												"description": "Display text for this option (1-5 words)",
+											},
+											"description": map[string]any{
+												"type":        "string",
+												"description": "Explanation of this option",
+											},
+										},
+										"required": []string{"label", "description"},
+									},
+									"minItems": 2,
+									"maxItems": 4,
+								},
+								"multiSelect": map[string]any{
+									"type":        "boolean",
+									"description": "Set to true to allow multiple selections",
+									"default":     false,
+								},
+							},
+							"required": []string{"question", "header", "options", "multiSelect"},
+						},
+						MinItems: intPtr(1),
+						MaxItems: intPtr(4),
+					},
+				},
+				Required: []string{"questions"},
+			},
+			Executor: nil, // intercepted in agent loop
+			ReadOnly: true,
+		},
+
 }
