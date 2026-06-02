@@ -197,6 +197,12 @@ func parseAskUserArgs(rawArgs string) ([]AskUserQuestion, error) {
 				Label:       o.Label,
 				Description: o.Description,
 			})
+				if len(out[i].Options) < 2 {
+					return nil, fmt.Errorf("question %d requires at least 2 options", i+1)
+				}
+				if out[i].Question == "" {
+					return nil, fmt.Errorf("question %d has empty question text", i+1)
+				}
 		}
 	}
 	return out, nil

@@ -95,7 +95,7 @@ func TestExpireDrafts(t *testing.T) {
 		t.Fatalf("SaveDraft: %v", err)
 	}
 
-	if err := ExpireDrafts(home, ws, 0); err != nil {
+	if err := ExpireDrafts(home, ws, 1); err != nil {
 		t.Fatalf("ExpireDrafts: %v", err)
 	}
 

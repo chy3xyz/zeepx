@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"time"
 	"context"
 	"zeepx/agent"
 	"zeepx/agent/evolution"
@@ -27,7 +28,9 @@ func (m *model) runCrystallization() {
 	}
 
 	prompt := evolution.BuildExtractionPrompt(m.evolveTurnSnap)
-	result, err := agent.CallOnce(context.Background(),
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	result, err := agent.CallOnce(ctx,
 		entry.APIKey, entry.BaseURL, entry.Model,
 		[]agent.ChatMessage{{Role: "user", Content: prompt}},
 		4096,
@@ -41,7 +44,10 @@ func (m *model) runCrystallization() {
 		return
 	}
 
-	home, _ := os.UserHomeDir()
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return
+	}
 	workspace := m.workspace
 
 	existingDrafts, _ := evolution.ListDrafts(home, workspace)

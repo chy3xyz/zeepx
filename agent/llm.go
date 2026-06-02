@@ -676,7 +676,12 @@ func StartStream(
 						} else {
 							replyCh := make(chan []AskUserAnswer, 1)
 							ch <- AskUserMsg{Questions: qs, ReplyCh: replyCh}
-							answers := <-replyCh
+							var answers []AskUserAnswer
+							select {
+							case answers = <-replyCh:
+							case <-ctx.Done():
+								answers = nil
+							}
 							// Format answers as tool result
 							var sb strings.Builder
 							for i, a := range answers {
@@ -685,7 +690,7 @@ func StartStream(
 								}
 								sb.WriteString(fmt.Sprintf("**%s**: %s", a.Question, strings.Join(a.Answers, ", ")))
 							}
-							result = tools.ToolResult{Output: sb.String(), Success: true}
+							result = tools.ToolResult{Output: sb.String(), Success: ctx.Err() == nil}
 						}
 					default:
 						result = executeTool(tc, mode)

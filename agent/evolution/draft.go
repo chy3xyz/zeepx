@@ -215,7 +215,11 @@ func RejectDraft(home, workspace string, meta DraftMeta) error {
 }
 
 // ExpireDrafts moves drafts older than maxAge to archive/expired/.
+// If maxAge <= 0, returns nil immediately to avoid accidental bulk expiry.
 func ExpireDrafts(home, workspace string, maxAge time.Duration) error {
+	if maxAge <= 0 {
+		return nil
+	}
 	draftsDir := dir("drafts", home, workspace)
 	_, archiveDir, _, _ := dirs(home, workspace)
 	expiredDir := filepath.Join(archiveDir, "expired")
