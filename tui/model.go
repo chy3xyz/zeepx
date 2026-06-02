@@ -525,6 +525,12 @@ func (m model) submitUserInput(input string) (model, tea.Cmd) {
 	if input == "" && len(m.attachedImagePaths) == 0 {
 		return m, nil
 	}
+	// /search 命令含参数时带空格,filterSlashCommands 会跳过,在此提前拦截。
+	lower := strings.ToLower(input)
+	if lower == "/search" || strings.HasPrefix(lower, "/search ") {
+		cmd := m.handleSlashCommand(input)
+		return m, cmd
+	}
 	// 斜杠命令:仅匹配已知命令,粘贴的路径类文本不误触
 	if matches := filterSlashCommands(input); len(matches) > 0 {
 		cmd := m.handleSlashCommand(matches[0].name)
@@ -1878,6 +1884,21 @@ func modeNotification(mode agent.AgentMode, modelRole string) string {
 // 异步命令(如 /compact)返回 tea.Cmd 交给 bubbletea 调度。
 func (m *model) handleSlashCommand(input string) tea.Cmd {
 	cmd := strings.ToLower(strings.TrimSpace(input))
+	// /search <keyword> — 搜索聊天历史,含空格所以不走 switch exact match。
+	if cmd == "/search" || strings.HasPrefix(cmd, "/search ") {
+		keyword := strings.TrimSpace(input[len("/search"):])
+		if keyword == "" {
+			m.appendChat("assistant", T("search.usage"))
+			return nil
+		}
+		results := m.searchChatHistory(keyword)
+		if strings.TrimSpace(results) == "" {
+			m.appendChat("assistant", fmt.Sprintf(T("search.not_found"), keyword))
+		} else {
+			m.appendChat("assistant", results)
+		}
+		return nil
+	}
 	switch cmd {
 	case "/plan":
 		m.mode = agent.AgentMode_Plan
@@ -1954,6 +1975,8 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 		}
 		m.appendChat("System", T("clear.done"))
 		m.refreshViewport()
+	case "/init":
+		go m.runInit()
 	case "/help":
 		m.appendChat("assistant", T("help.body"))
 	default:
@@ -1961,6 +1984,71 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 	}
 	return nil
 }
+// searchChatHistory 在聊天历史中搜索关键词,返回格式化的匹配结果。
+// 每个匹配行附带上下文(前一行 + 后一行),关键词高亮,行号标注。
+// 最多返回 50 条匹配,超出部分截断提示。
+func (m *model) searchChatHistory(keyword string) string {
+	text := m.chatContent.String()
+	if text == "" {
+		return ""
+	}
+	lines := strings.Split(text, "\n")
+	keywordLower := strings.ToLower(keyword)
+
+	var sb strings.Builder
+	sb.WriteString(fmt.Sprintf("## 搜索结果: %s\n\n", keyword))
+
+	matchCount := 0
+	highlight := lipgloss.NewStyle().Foreground(lipgloss.Color("11")).Bold(true)
+
+	for i, line := range lines {
+		if strings.Contains(strings.ToLower(line), keywordLower) {
+			matchCount++
+			if matchCount > 50 {
+				sb.WriteString(fmt.Sprintf("\n... 还有更多结果 (已截断,最多显示 50 条)\n"))
+				break
+			}
+			// Context: show previous and next line
+			start := i - 1
+			if start < 0 {
+				start = 0
+			}
+			end := i + 2
+			if end > len(lines) {
+				end = len(lines)
+			}
+
+			sb.WriteString(fmt.Sprintf("**[L%d]**\n", i+1))
+			for j := start; j < end; j++ {
+				marker := "  "
+				if j == i {
+					marker = "> "
+				}
+				display := lines[j]
+				// Highlight keyword in the matched line
+				if j == i {
+					lower := strings.ToLower(display)
+					idx := strings.Index(lower, keywordLower)
+					if idx >= 0 {
+						before := display[:idx]
+						match := display[idx : idx+len(keyword)]
+						after := display[idx+len(keyword):]
+						display = before + highlight.Render(match) + after
+					}
+				}
+				sb.WriteString(marker + display + "\n")
+			}
+			sb.WriteString("\n")
+		}
+	}
+
+	if matchCount == 0 {
+		return ""
+	}
+
+	return sb.String()
+}
+
 
 // startManualCompaction 处理 /compact:手动触发会话压缩,仍按 context_window × 20% 保留尾部。
 // 与 70% 自动触发(StreamDoneMsg 里)走同一套 runCompression + compressionResultMsg 流程,
