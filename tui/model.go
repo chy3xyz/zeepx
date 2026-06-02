@@ -1836,6 +1836,8 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 		m.switchToNextProvider()
 	case "/compact":
 		return m.startManualCompaction()
+	case "/cost":
+		m.appendChat("assistant", m.costMessage())
 	case "/clear":
 		// 清空聊天历史(保留 system prompt 首条)
 		if len(m.history) > 0 && m.history[0].Role == "system" {
@@ -2087,4 +2089,71 @@ func (m *model) refreshViewport() {
 	if atBottom {
 		m.chatViewport.GotoBottom()
 	}
+}
+
+// costMessage 构建 /cost 命令的输出:token 用量 + 费用明细表。
+func (m *model) costMessage() string {
+	var sb strings.Builder
+	sb.WriteString("## 费用统计\n\n")
+
+	pricing := m.pm.Pricing()
+	usage := m.lastUsage
+
+	sb.WriteString(fmt.Sprintf("**Provider:** %s (%s)\n\n", m.activeProvider, m.activeModelRole))
+
+	if usage == nil {
+		sb.WriteString("暂无用量数据，发送一条消息后自动统计。\n")
+		return sb.String()
+	}
+
+	inputTokens := usage.PromptTokens
+	outputTokens := usage.CompletionTokens
+	cacheHit := usage.PromptCacheHitTokens
+
+	sb.WriteString("| 类型 | Token 数 | 单价 (/1M) | 费用 |\n")
+	sb.WriteString("|------|---------|-----------|------|\n")
+
+	// Input cost (non-cache)
+	inputNonCache := inputTokens - cacheHit
+	if inputNonCache > 0 && pricing != nil {
+		cost := float64(inputNonCache) / 1_000_000 * pricing.InputPer1M
+		sb.WriteString(fmt.Sprintf("| 输入 (未命中) | %s | $%.2f | $%.4f |\n",
+			formatNum(int64(inputNonCache)), pricing.InputPer1M, cost))
+	}
+
+	// Cache hit cost
+	if cacheHit > 0 && pricing != nil {
+		cost := float64(cacheHit) / 1_000_000 * pricing.CacheHitPer1M
+		sb.WriteString(fmt.Sprintf("| 输入 (缓存命中) | %s | $%.2f | $%.4f |\n",
+			formatNum(int64(cacheHit)), pricing.CacheHitPer1M, cost))
+	}
+
+	// Output cost
+	if outputTokens > 0 && pricing != nil {
+		cost := float64(outputTokens) / 1_000_000 * pricing.OutputPer1M
+		sb.WriteString(fmt.Sprintf("| 输出 | %s | $%.2f | $%.4f |\n",
+			formatNum(int64(outputTokens)), pricing.OutputPer1M, cost))
+	}
+
+	// Total
+	if pricing != nil {
+		totalNonCache := float64(inputNonCache)/1_000_000*pricing.InputPer1M +
+			float64(cacheHit)/1_000_000*pricing.CacheHitPer1M +
+			float64(outputTokens)/1_000_000*pricing.OutputPer1M
+		sb.WriteString(fmt.Sprintf("| **合计** | **%s** | — | **$%.4f** |\n",
+			formatNum(int64(inputTokens+outputTokens)), totalNonCache))
+	}
+
+	return sb.String()
+}
+
+// formatNum 把 token 数格式化为人类可读的短字符串 (1.2K / 3.5M)。
+func formatNum(n int64) string {
+	if n >= 1_000_000 {
+		return fmt.Sprintf("%.1fM", float64(n)/1_000_000)
+	}
+	if n >= 1_000 {
+		return fmt.Sprintf("%.1fK", float64(n)/1_000)
+	}
+	return fmt.Sprintf("%d", n)
 }

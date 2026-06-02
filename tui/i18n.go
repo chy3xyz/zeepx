@@ -161,6 +161,10 @@ var translations = map[string]map[Lang]string{
 		LangZH: "手动压缩会话历史(保留 20%)",
 		LangEN: "Manually compact session history (keep 20%)",
 	},
+	"cmd.cost.desc": {
+		LangZH: "显示 token 费用统计",
+		LangEN: "Show token cost statistics",
+	},
 	"cmd.help.desc": {
 		LangZH: "帮助",
 		LangEN: "Help",
@@ -181,6 +185,7 @@ var translations = map[string]map[Lang]string{
 			"- `/lang` — 切换语言 (中/英)\n" +
 			"- `/clear` — 清空当前会话\n" +
 			"- `/compact` — 手动压缩会话历史(保留尾部 20%)\n" +
+			"- `/cost` — 显示 token 费用统计\n" +
 			"- `/help` — 帮助\n\n" +
 			"**快捷键**\n\n" +
 			"- `Enter` — 发送\n" +
@@ -201,6 +206,7 @@ var translations = map[string]map[Lang]string{
 			"- `/lang` — Switch language (zh/en)\n" +
 			"- `/clear` — Clear current session\n" +
 			"- `/compact` — Manually compact session history (keep last 20%)\n" +
+			"- `/cost` — Show token cost statistics\n" +
 			"- `/help` — Help\n\n" +
 			"**Keybindings**\n\n" +
 			"- `Enter` — Send\n" +
