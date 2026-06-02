@@ -149,6 +149,10 @@ var translations = map[string]map[Lang]string{
 		LangZH: "切换语言 / Switch language",
 		LangEN: "Switch language / 切换语言",
 	},
+	"cmd.init.desc": {
+		LangZH: "分析项目并生成 CLAUDE.md",
+		LangEN: "Analyze project and generate CLAUDE.md",
+	},
 	"cmd.clear.desc": {
 		LangZH: "清空当前会话",
 		LangEN: "Clear current session",
@@ -165,9 +169,23 @@ var translations = map[string]map[Lang]string{
 		LangZH: "显示 token 费用统计",
 		LangEN: "Show token cost statistics",
 	},
+	"cmd.search.desc": {
+		LangZH: "搜索聊天历史",
+		LangEN: "Search chat history",
+	},
 	"cmd.help.desc": {
 		LangZH: "帮助",
 		LangEN: "Help",
+	},
+
+	// === /search 输出 ===
+	"search.usage": {
+		LangZH: "用法: /search <关键词>",
+		LangEN: "Usage: /search <keyword>",
+	},
+	"search.not_found": {
+		LangZH: "未找到: %s",
+		LangEN: "Not found: %s",
 	},
 
 	// === /help 输出 ===
@@ -182,8 +200,10 @@ var translations = map[string]map[Lang]string{
 				"- `/switch` — 循环切换到下一个供应商\n" +
 			"- `/skills` — 列出可用 skill\n" +
 			"- `/mcp-list` `/mcp-add` `/mcp-delete` — 管理 MCP server\n" +
-			"- `/lang` — 切换语言 (中/英)\n" +
+			"- `/search` — 搜索聊天历史\n" +
+				"- `/lang` — 切换语言 (中/英)\n" +
 			"- `/clear` — 清空当前会话\n" +
+				"- `/init` — 分析项目并生成 CLAUDE.md\n" +
 			"- `/compact` — 手动压缩会话历史(保留尾部 20%)\n" +
 			"- `/cost` — 显示 token 费用统计\n" +
 			"- `/help` — 帮助\n\n" +
@@ -203,8 +223,10 @@ var translations = map[string]map[Lang]string{
 				"- `/switch` — Cycle to next provider\n" +
 			"- `/skills` — List available skills\n" +
 			"- `/mcp-list` `/mcp-add` `/mcp-delete` — Manage MCP servers\n" +
-			"- `/lang` — Switch language (zh/en)\n" +
+			"- `/search` — Search chat history\n" +
+				"- `/lang` — Switch language (zh/en)\n" +
 			"- `/clear` — Clear current session\n" +
+				"- `/init` — Analyze project and generate CLAUDE.md\n" +
 			"- `/compact` — Manually compact session history (keep last 20%)\n" +
 			"- `/cost` — Show token cost statistics\n" +
 			"- `/help` — Help\n\n" +
@@ -247,6 +269,7 @@ var translations = map[string]map[Lang]string{
 	"panel.usage":     {LangZH: "用量", LangEN: "Usage"},
 	"panel.commands":  {LangZH: "命令", LangEN: "Commands"},
 	"panel.codegraph": {LangZH: "代码图谱", LangEN: "CodeGraph"},
+	"panel.git":       {LangZH: "版本管理", LangEN: "Git"},
 	"panel.plan":      {LangZH: "计划", LangEN: "Plan"},
 
 	// === Right panel labels ===
@@ -406,6 +429,28 @@ var translations = map[string]map[Lang]string{
 	"copy.done": {
 		LangZH: "✓ 已复制",
 		LangEN: "✓ Copied",
+	},
+
+	// === /init command ===
+	"init.analyzing": {
+		LangZH: "正在分析项目结构...",
+		LangEN: "Analyzing project structure...",
+	},
+	"init.no_api_key": {
+		LangZH: "/init 需要配置 API key（/config 或 /provider）",
+		LangEN: "/init requires an API key (/config or /provider)",
+	},
+	"init.failed": {
+		LangZH: "/init 失败: %s",
+		LangEN: "/init failed: %s",
+	},
+	"init.write_failed": {
+		LangZH: "/init 写入失败: %s",
+		LangEN: "/init write failed: %s",
+	},
+	"init.done": {
+		LangZH: "已生成 %s (%d bytes)",
+		LangEN: "Generated %s (%d bytes)",
 	},
 
 	// === Web dashboard ===

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"image/color"
 	"strconv"
 	"strings"
@@ -565,6 +566,41 @@ func (m model) rightPanelView() string {
 		workspaceTitle += " " + subtle("("+m.session.SessionID()[:8]+")")
 	}
 	rows = append(rows, workspaceTitle, "  "+subtle(cwd), "")
+
+	// Git section: branch, ahead/behind, dirty state. Only shows in git repos.
+	if gs, err := readGitStatus(m.workspace); err == nil {
+		branchLine := lipgloss.NewStyle().Foreground(highlightColor).Render(gs.Branch)
+		if gs.Ahead > 0 || gs.Behind > 0 {
+			ab := ""
+			if gs.Ahead > 0 {
+				ab += fmt.Sprintf("↑%d", gs.Ahead)
+			}
+			if gs.Behind > 0 {
+				if ab != "" {
+					ab += " "
+				}
+				ab += fmt.Sprintf("↓%d", gs.Behind)
+			}
+			branchLine += " " + subtle(ab)
+		}
+		gitLines := []string{branchLine}
+		if gs.Clean {
+			gitLines = append(gitLines, subtle("clean"))
+		} else {
+			dirty := ""
+			if gs.Added > 0 {
+				dirty += fmt.Sprintf("+%d ", gs.Added)
+			}
+			if gs.Modified > 0 {
+				dirty += fmt.Sprintf("~%d ", gs.Modified)
+			}
+			if gs.Deleted > 0 {
+				dirty += fmt.Sprintf("-%d", gs.Deleted)
+			}
+			gitLines = append(gitLines, subtle(strings.TrimSpace(dirty)))
+		}
+		rows = append(rows, section(T("panel.git"), gitLines)...)
+	}
 
 	rows = append(rows, section(T("panel.models"), []string{
 		flashIndicator + label(T("panel.label.flash")) + " " + flashID,
