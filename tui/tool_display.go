@@ -139,16 +139,82 @@ const (
 	updatePreviewMaxWidth = 100
 )
 
+var (
+	diffAddStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("2")).Background(lipgloss.Color("22"))
+	diffDelStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("1")).Background(lipgloss.Color("52"))
+	diffHeaderStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("6")).Bold(true)
+	diffHunkStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("4"))
+	diffCtxStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
+)
+
+// renderDiff 检测内容是否包含 old/new 代码段，按 git-diff 渲染。
+// 优先检测统一 diff 格式（+++/---），否则尝试检测代码模式并渲染为代码块。
+func renderDiff(content string) string {
+	if !strings.Contains(content, "+++") && !strings.Contains(content, "---") {
+		if looksLikeCode(content) {
+			return renderCodeBlock(content)
+		}
+		return content
+	}
+
+	var sb strings.Builder
+	lines := strings.Split(content, "\n")
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(trimmed, "+++") || strings.HasPrefix(trimmed, "---"):
+			sb.WriteString(diffHeaderStyle.Render(line) + "\n")
+		case strings.HasPrefix(trimmed, "+"):
+			sb.WriteString(diffAddStyle.Render(line) + "\n")
+		case strings.HasPrefix(trimmed, "-"):
+			sb.WriteString(diffDelStyle.Render(line) + "\n")
+		case strings.HasPrefix(trimmed, "@@"):
+			sb.WriteString(diffHunkStyle.Render(line) + "\n")
+		default:
+			sb.WriteString(diffCtxStyle.Render(line) + "\n")
+		}
+	}
+	return sb.String()
+}
+
+// looksLikeCode 启发式检测文本是否像代码。
+func looksLikeCode(s string) bool {
+	lines := strings.Split(s, "\n")
+	codeLines := 0
+	for _, line := range lines {
+		trimmed := strings.TrimLeft(line, " \t")
+		if strings.HasPrefix(trimmed, "//") || strings.HasPrefix(trimmed, "func ") ||
+			strings.HasPrefix(trimmed, "if ") || strings.HasPrefix(trimmed, "for ") ||
+			strings.HasPrefix(trimmed, "import ") || strings.HasPrefix(trimmed, "package ") ||
+			strings.HasPrefix(trimmed, "fn ") || strings.HasPrefix(trimmed, "def ") ||
+			strings.HasPrefix(trimmed, "class ") || strings.HasPrefix(trimmed, "const ") ||
+			strings.HasPrefix(trimmed, "let ") || strings.HasPrefix(trimmed, "var ") ||
+			strings.Contains(trimmed, " = ") || strings.HasPrefix(trimmed, "return ") {
+			codeLines++
+		}
+	}
+	return codeLines >= 2
+}
+
+// renderCodeBlock 将内容渲染为深色底的代码块。
+func renderCodeBlock(content string) string {
+	return lipgloss.NewStyle().
+		Background(lipgloss.Color("0")).
+		Foreground(lipgloss.Color("15")).
+		Padding(0, 1).
+		Render(content)
+}
+
 // colorizeDiffBlock 扫描 tools 段文本,找出 ~~~diff ... ~~~ 块,把里面的 `-` 行染红、
 // `+` 行染绿、"... (N more lines)" 行染暗,fence 行(```/~~~)整行删掉避免污染视觉。
 // 块外的内容(工具调用首行、其他工具的 raw 一行式)原样保留。
-// 没遇到 fence 时整段原样返回,常规工具调用不受影响。
+// 没遇到 fence 时尝试 renderDiff 检测代码/diff 内容。
 func colorizeDiffBlock(s string) string {
 	if !strings.Contains(s, "~~~") && !strings.Contains(s, "```") {
-		return s
+		return renderDiff(s)
 	}
-	addStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("2")).Render  // green
-	delStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("1")).Render  // red
+	addStyle := diffAddStyle.Render
+	delStyle := diffDelStyle.Render
 	hintStyle := lipgloss.NewStyle().Foreground(dimColor).Render
 	lines := strings.Split(s, "\n")
 	out := make([]string, 0, len(lines))

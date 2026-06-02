@@ -2,9 +2,16 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"sync"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
+)
+
+const (
+	subAgentTimeout    = 5 * time.Minute
+	subAgentMaxRetries = 1
 )
 
 // schedulerNode 是 DAG 中的一个执行单元。
@@ -78,7 +85,37 @@ func runDAG(ctx context.Context, nodes []schedulerNode, exec executeFunc, status
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			summary, err := exec(n, preds)
+
+			var summary string
+			var err error
+			for attempt := 0; attempt <= subAgentMaxRetries; attempt++ {
+				type result struct {
+					summary string
+					err     error
+				}
+				ch := make(chan result, 1)
+				go func() {
+					s, e := exec(n, preds)
+					ch <- result{s, e}
+				}()
+
+				select {
+				case r := <-ch:
+					summary, err = r.summary, r.err
+				case <-ctx.Done():
+					err = fmt.Errorf("已取消")
+				case <-time.After(subAgentTimeout):
+					err = fmt.Errorf("子 agent 超时 (%v)", subAgentTimeout)
+				}
+
+				if err == nil {
+					break
+				}
+				if attempt < subAgentMaxRetries {
+					time.Sleep(2 * time.Second)
+				}
+			}
+
 			mu.Lock()
 			if err != nil {
 				n.Status = PlanStatusFailed

@@ -602,6 +602,9 @@ func (m model) rightPanelView() string {
 		rows = append(rows, section(T("panel.git"), gitLines)...)
 	}
 
+	if m.projSettings != nil {
+		rows = append(rows, section(T("panel.settings"), []string{subtle(".zeepx/settings.json")})...)
+	}
 	rows = append(rows, section(T("panel.models"), []string{
 		flashIndicator + label(T("panel.label.flash")) + " " + flashID,
 		proIndicator + label(T("panel.label.pro")) + " " + proID,

@@ -329,13 +329,10 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 
 	wd, _ := os.Getwd()
 
-	// default_mode 覆盖默认 auto 模式。
-
 	// 加载项目级设置 (<workspace>/.zeepx/settings.json),文件不存在时 projSettings 为 nil。
 	projSettings, _ := config.LoadProjectSettings(wd)
 
 		// 项目设置覆盖全局默认:provider 和 mode 优先使用项目指定值。
-
 	if projSettings != nil {
 		if dp := projSettings.DefaultProvider; dp != "" {
 			if pm.SwitchTo(dp) {
