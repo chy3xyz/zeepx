@@ -2,7 +2,7 @@
 
 # deepx-code
 
-**DeepSeek 原生的终端编程 Agent —— 单二进制、缓存友好、内置代码图谱与本地 OCR**
+**多模型终端编程 Agent —— 单二进制、缓存友好、内置代码图谱、本地 OCR、多 Provider 智能回退**
 
 [![Go](https://img.shields.io/badge/built%20with-Go-00ADD8?logo=go&logoColor=white)](https://go.dev) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/chy3xyz/deepx-code?color=success)](https://github.com/chy3xyz/deepx-code/releases) [![Stars](https://img.shields.io/github/stars/chy3xyz/deepx-code?style=flat)](https://github.com/chy3xyz/deepx-code/stargazers) ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
 
@@ -20,12 +20,15 @@
 ## ✨ 核心特性
 
 - **🦫 单一 Go 二进制** —— 无 Node / Python 运行时，`curl` 一行装，macOS / Linux / Windows 全覆盖。
-- **💰 缓存友好，长会话省钱** —— 围绕 DeepSeek 前缀缓存设计，实测 ~99% 命中；本地关键词路由零延迟、零 token 起手。
+- **🌐 多 Provider 智能路由** —— 支持 DeepSeek / Anthropic Claude / XiaoMi MiMo / MiniMax / Kimi，配额耗尽或 API 出错时自动回退，`/provider` 弹窗配置，`/switch` 手动切换。
+- **💰 缓存友好，长会话省钱** —— 围绕前缀缓存设计，实测 ~99% 命中；本地关键词路由零延迟、零 token 起手；`/cost` 实时查看 token 费用。
 - **🧭 内置代码图谱（codegraph）** —— 符号级跳定义 / 找调用 / 接口实现 / 影响面分析，Go 经 `go/types` 精确解析，替代满仓库 grep。
 - **👀 本地图片 OCR（PaddleOCR）** —— 离线读图，丢一张截图就能识别其中文字，不依赖多模态 API。
+- **💬 AskUserQuestion** —— LLM 可在对话中主动弹出问题框（单选/多选），向用户确认需求或选择方案，避免走错方向浪费 token。
 - **🧠 双模型自动路由** —— flash 起手省钱，复杂任务自动升 pro；也可用 `/auto` `/plan` `/review` 手动控制。
 - **🗂️ 顺序 Todo + 并发 Plan DAG** —— 多步任务用可见待办清单逐步勾选；可并行的独立子任务拆成 DAG 派并发子 agent。
-- **💾 无损会话持久化** —— gob 完整保留 `tool_calls` / `tool results` / `reasoning_content`，重启无缝续接；超窗自动分层压缩。
+- **🧬 Skill 自我进化** —— 完成包含工具调用的任务后，自动提取可复用模式为候选 Skill，`/evolve-review` 审核批准后自动注入未来对话。
+- **💾 无损会话持久化** —— gob 完整保留 `tool_calls` / `tool results` / `reasoning_content`，重启无缝续接；超窗自动分层压缩；`/clear` 一键清空。
 - **🔌 MCP + Skill 生态** —— 原生 MCP；兼容 Claude 的 skill 目录，已有 skill 直接复用。
 - **🛡️ 审核模式** —— 写文件 / 执行 Shell 默认需人工确认，安全可控。
 
@@ -35,7 +38,9 @@
 | :--------------- | :----------------------------------- | :--------------------- |
 | 分发             | Go 单二进制，`curl` 一行装           | Node（npm）            |
 | 开源             | ✅ MIT                               | ❌ 闭源                |
-| 模型             | DeepSeek（flash/pro 自动路由，自带 key） | Anthropic Claude       |
+| 模型             | DeepSeek / Anthropic Claude / XiaoMi MiMo / MiniMax / Kimi | Anthropic Claude       |
+| Anthropic 原生    | ✅ Messages API 原生流式支持                                | ✅ 闭源                 |
+| AskUserQuestion   | ✅ LLM 可弹出问题框向用户确认需求                            | ✅                      |
 | 成本             | 长会话 ~99% 缓存命中，几乎不为重复上下文付费 | 订阅 / 按 Claude API 用量 |
 | 内置代码图谱     | ✅ codegraph（Go 走 `go/types` 精确） | ❌（靠 grep / 搜索）   |
 | 本地 · 离线 OCR  | ✅ PaddleOCR                         | ❌（图片走云端多模态） |
@@ -169,6 +174,48 @@ CreatePlan
 
 **工作机制**：启动后台 `Prewarm` 建索引（状态栏 `loading → ready`）；文件被 Write/Update 后标 `stale`，下次查询增量重建；结果按 `文件:行`（含签名 / 调用方）展示并自动分页。
 
+## 🌐 多 Provider 智能路由
+
+支持多个 AI 供应商并行配置，优先级 + 配额 + 自动回退：
+
+```
+~/.deepx/model.yaml
+  providers:
+    deepseek:     (priority: 1)  api.deepseek.com          deepseek-v4-flash / deepseek-v4-pro
+    anthropic:    (priority: 2)  api.anthropic.com         claude-sonnet-4-6 / claude-opus-4-7
+    xiaomi-mimo:  (priority: 3)  token-plan-cn.xiaomimimo.com  mimo-v2.5 / mimo-v2.5-pro
+    kimi:         (priority: 4)  api.kimi.com/coding/v1    kimi-for-coding / kimi-k2.6
+    minimax:      (priority: 5)  api.minimaxi.com/v1       MiniMax-M2.7-highspeed / MiniMax-M2.7
+```
+
+**路由机制**：按 priority 顺序使用当前活跃 provider → API 出错或配额耗尽 → 自动回退到下一个可用 provider → `/switch` 手动循环切换。
+
+**配置方式**：TUI 内 `/provider` 弹窗选供应商、填 API key，即配即用。或 `/config` 默认配置 DeepSeek。
+
+**Anthropic 原生支持**：`protocol: anthropic` 的 provider 走 Messages API（`/v1/messages`），支持 SSE 流式、tool_use 原生格式、thinking 块。其余 provider 走 OpenAI 兼容协议。
+
+**费用透明**：支持按 provider 配置 token 单价（`pricing: {input_per_1m, output_per_1m, cache_hit_per_1m}`），`/cost` 命令实时查看费用明细。
+
+## 🧬 Skill 自我进化
+
+Agent 从每次成功对话中自动学习，逐步积累专业能力：
+
+```
+对话完成 (StreamDoneMsg)
+  → Observer 捕获快照 (用户任务 + 工具调用链 + 最终产出)
+  → Crystallizer 用 flash 模型分析，提取可复用模式
+  → 去重检查后写入 ~/.deepx/evolution/drafts/
+  → /evolve-review 打开审核 Modal
+  → 批准 → 写入 skills/evolved/ (生成标准 SKILL.md)
+  → 下次对话自动注入 L1 目录 + L2 关键词匹配全文
+```
+
+- **自动触发**：≥2 个工具调用的任务，每小时最多一次
+- **手动触发**：`/evolve` 强制提取本轮模式
+- **去重合并**：与已有 draft/evolved skill 关键词相似度 >80% 时自动合并
+- **分层存储**：`scope: global` 存 `~/.deepx/skills/evolved/`，`scope: project` 存 `<ws>/.deepx/skills/evolved/`
+- **7 天过期**：未审核 draft 自动归档
+
 ## 🧰 工具集
 
 | 类型     | 工具                               |         plan | auto | review |
@@ -183,6 +230,7 @@ CreatePlan
 | 图片     | `OCR`                              |            ✓ |  ✓   |   ✓    |
 | 规划     | `Todo` `CreatePlan`                | LLM 自主调用 |      |        |
 | 升级     | `SwitchModel`                      | LLM 自主调用 |      |        |
+| 交互     | `AskUserQuestion`                  | LLM 自主调用 |      |        |
 
 > ⏳ = 自动执行，但需人工确认。
 
@@ -194,6 +242,9 @@ CreatePlan
 | `/compact`                 | 手动压缩会话以节省上下文          |
 | `/lang`                    | 切换界面语言（中 / 英）           |
 | `/mcp-list` `/mcp-add` `/mcp-delete` | 管理 MCP server         |
+| `/provider` `/switch`      | 配置多供应商 / 切换供应商         |
+| `/evolve` `/evolve-review` | 手动进化 / 审核进化候选 skill     |
+| `/clear` `/cost`           | 清空会话 / 查看 token 费用        |
 | `/skills` `/config` `/mode`| 列出 skill / 重配 key / 查看模式  |
 | `/help`                    | 帮助                              |
 
@@ -250,14 +301,15 @@ global 级     ~/.agents/skills/ → ~/.claude/skills/ → ~/.deepx/skills/
 ```
 deepx/
 ├── main.go
-├── agent/      StartStream 工具循环 + 路由 + DAG 调度 + 子 agent
-├── config/     ~/.deepx/model.yaml 读写
+├── agent/      StartStream 工具循环 + 路由 + DAG 调度 + 子 agent + Provider 管理 + Anthropic 协议 + Skill 进化
+├── config/     ~/.deepx/model.yaml 读写 (多 Provider + 定价 + 配额)
+├── evolution/  Skill 自我进化: Observer + Crystallizer + Draft 生命周期
 ├── session/    gob 持久化 + JSONL 日志 + 会话压缩状态
 ├── tools/      全部工具实现（读写 / 搜索 / OCR / Memory / Skill / Plan / CodeGraph）
 ├── codegraph/  代码图谱：跳定义 / 找调用 / 继承实现 / 影响面
 ├── skill/      多路径 skill 发现与加载
 ├── ocr/        PaddleOCR 包装（ONNX Runtime）
-├── tui/        bubbletea TUI（输入 / 渲染 / 剪贴板 / 选中 / 仪表盘）
+├── tui/        bubbletea TUI（输入 / 渲染 / 剪贴板 / 选中 / 仪表盘 / Ask Modal / Tab 补全 / Evolution Review）
 └── scripts/    安装脚本
 ```
 
