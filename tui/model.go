@@ -4,6 +4,7 @@ import (
 	"context"
 	"zeepx/agent"
 	"zeepx/agent/evolution"
+	"zeepx/config"
 	"zeepx/mcp"
 	"zeepx/session"
 	"zeepx/skill"
@@ -46,6 +47,10 @@ type model struct {
 
 	// activeProvider 是当前实际使用的 provider 名(agent.ProviderSwitchMsg 到达时更新)。
 	activeProvider string
+
+	// projSettings 是 <workspace>/.zeepx/settings.json 的项目级设置,启动时加载。
+	// nil 表示文件不存在或非 git 工作区。
+	projSettings *config.ProjectSettings
 
 	// 配置 modal 状态:
 	//   - showSetup       = true 时 View() 弹模态,Update() 路由按键给 setupInput
@@ -225,6 +230,9 @@ type model struct {
 	// cancelAgent 取消后台 agent 的 context。ESC 中断时调用,真正终止 HTTP 请求和工具调用。
 	cancelAgent context.CancelFunc
 
+	// stats 累积整场会话的统计数据(轮次、token、工具调用频次等),供 /stats 命令输出。
+	stats sessionStats
+
 	// lastUsage 上一轮主 agent 的 API token 用量,含缓存命中信息。
 	lastUsage *agent.UsageInfo
 
@@ -321,6 +329,23 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 
 	wd, _ := os.Getwd()
 
+	// default_mode 覆盖默认 auto 模式。
+
+	// 加载项目级设置 (<workspace>/.zeepx/settings.json),文件不存在时 projSettings 为 nil。
+	projSettings, _ := config.LoadProjectSettings(wd)
+
+		// 项目设置覆盖全局默认:provider 和 mode 优先使用项目指定值。
+
+	if projSettings != nil {
+		if dp := projSettings.DefaultProvider; dp != "" {
+			if pm.SwitchTo(dp) {
+				providerName = dp
+				_, currentEntry = pm.Resolve(role)
+				activeID = currentEntry.Model
+			}
+		}
+	}
+
 	// 当前 workspace 的会话持久化。建/打开 ~/.zeepx/sessions/{sha1(wd)[:16]}/。
 	// 失败(权限/磁盘满)不致命 —— sess=nil 时 appendChat 跳过持久化,Memory 工具返回禁用提示。
 	sess, sessErr := session.New(wd)
@@ -366,7 +391,7 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 		activeModelRole: role,
 		activeModelID:   activeID,
 		version:         version,
-		mode:            agent.AgentMode_Auto,
+		mode:            agent.AgentMode(projSettings.MergeMode(string(agent.AgentMode_Auto))),
 		status:          "idle",
 		spinner:         sp,
 		workspace:       wd,
@@ -376,7 +401,12 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 		skillCatalog:    skillCatalog,
 		hub:             hub,
 		webURL:          webURL,
+		projSettings:    projSettings,
 			crystallizer:    evolution.NewCrystallizer(),
+			stats: sessionStats{
+				StartTime:  time.Now(),
+				ToolCounts: make(map[string]int),
+			},
 	}
 
 	// 回填上轮 token 用量,Usage section 启动后立刻显示真实数字而非 "—"。
@@ -1372,6 +1402,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// 也不计入"N 次工具调用"。其余工具照旧:紧凑单行 <icon> Name (主参数)。
 		if msg.Name != "Todo" {
 			m.turnToolCalls++
+			m.stats.ToolCounts[msg.Name]++
 			m.activeTool = msg.Name
 			line := formatToolCallLine(msg.Name, msg.Args)
 			// 切到 tools 段。tools 段不走 markdown 渲染(refreshViewport 里特判),
@@ -1489,6 +1520,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.streamCh == nil {
 				return m, nil
 			}
+			m.stats.ProviderSwitches++
 			m.activeProvider = msg.To
 			m.activeModelRole = msg.Role
 			switch msg.Reason {
@@ -1619,6 +1651,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
+
+		// Accumulate session stats
+		m.recordTurnStats(m.turnToolCalls, m.lastUsage, m.activeModelRole)
 
 		// Capture session snapshot for evolution observer
 		m.evolveTurnSnap = evolution.SessionSnapshot{
@@ -1961,6 +1996,10 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 		return m.startManualCompaction()
 	case "/cost":
 		m.appendChat("assistant", m.costMessage())
+	case "/stats":
+		m.appendChat("assistant", m.statsMessage())
+	case "/doctor":
+		m.appendChat("assistant", m.runDoctor())
 	case "/clear":
 		// nil 强制 StartStream 下次重建 system prompt
 		m.history = nil

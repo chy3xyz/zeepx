@@ -169,6 +169,14 @@ var translations = map[string]map[Lang]string{
 		LangZH: "显示 token 费用统计",
 		LangEN: "Show token cost statistics",
 	},
+	"cmd.stats.desc": {
+		LangZH: "显示会话统计",
+		LangEN: "Show session statistics",
+	},
+	"cmd.doctor.desc": {
+		LangZH: "诊断配置和连接状态",
+		LangEN: "Diagnose configuration and connectivity",
+	},
 	"cmd.search.desc": {
 		LangZH: "搜索聊天历史",
 		LangEN: "Search chat history",
@@ -206,6 +214,7 @@ var translations = map[string]map[Lang]string{
 				"- `/init` — 分析项目并生成 CLAUDE.md\n" +
 			"- `/compact` — 手动压缩会话历史(保留尾部 20%)\n" +
 			"- `/cost` — 显示 token 费用统计\n" +
+			"- `/stats` — 显示会话统计\n" +
 			"- `/help` — 帮助\n\n" +
 			"**快捷键**\n\n" +
 			"- `Enter` — 发送\n" +
@@ -229,6 +238,7 @@ var translations = map[string]map[Lang]string{
 				"- `/init` — Analyze project and generate CLAUDE.md\n" +
 			"- `/compact` — Manually compact session history (keep last 20%)\n" +
 			"- `/cost` — Show token cost statistics\n" +
+			"- `/stats` — Show session statistics\n" +
 			"- `/help` — Help\n\n" +
 			"**Keybindings**\n\n" +
 			"- `Enter` — Send\n" +
@@ -271,6 +281,7 @@ var translations = map[string]map[Lang]string{
 	"panel.codegraph": {LangZH: "代码图谱", LangEN: "CodeGraph"},
 	"panel.git":       {LangZH: "版本管理", LangEN: "Git"},
 	"panel.plan":      {LangZH: "计划", LangEN: "Plan"},
+	"panel.settings":  {LangZH: "项目设置", LangEN: "Settings"},
 
 	// === Right panel labels ===
 	"panel.label.flash":   {LangZH: "flash ", LangEN: "flash "},
@@ -457,5 +468,87 @@ var translations = map[string]map[Lang]string{
 	"web.ready": {
 		LangZH: "🌐 **本地 Web 面板已就绪** <%s>",
 		LangEN: "🌐 **Local web dashboard ready** <%s>",
+	},
+
+	// === /stats command ===
+	"stats.empty": {
+		LangZH: "暂无统计数据，发送一条消息后自动开始统计。",
+		LangEN: "No stats yet. Send a message to start tracking automatically.",
+	},
+	"stats.title": {
+		LangZH: "会话统计",
+		LangEN: "Session Statistics",
+	},
+	"stats.metric": {
+		LangZH: "指标",
+		LangEN: "Metric",
+	},
+	"stats.value": {
+		LangZH: "数值",
+		LangEN: "Value",
+	},
+	"stats.duration": {
+		LangZH: "会话时长",
+		LangEN: "Session Duration",
+	},
+	"stats.turns": {
+		LangZH: "对话轮次",
+		LangEN: "Turns",
+	},
+	"stats.tool_calls": {
+		LangZH: "工具调用",
+		LangEN: "Tool Calls",
+	},
+	"stats.flash_uses": {
+		LangZH: "flash 使用",
+		LangEN: "Flash Uses",
+	},
+	"stats.pro_uses": {
+		LangZH: "pro 使用",
+		LangEN: "Pro Uses",
+	},
+	"stats.provider_switches": {
+		LangZH: "Provider 切换",
+		LangEN: "Provider Switches",
+	},
+	"stats.token_type": {
+		LangZH: "Token 类型",
+		LangEN: "Token Type",
+	},
+	"stats.count": {
+		LangZH: "数量",
+		LangEN: "Count",
+	},
+	"stats.total_tokens": {
+		LangZH: "总 Token",
+		LangEN: "Total Tokens",
+	},
+	"stats.prompt_tokens": {
+		LangZH: "输入 Token",
+		LangEN: "Input Tokens",
+	},
+	"stats.completion_tokens": {
+		LangZH: "输出 Token",
+		LangEN: "Output Tokens",
+	},
+	"stats.cache_hit": {
+		LangZH: "缓存命中",
+		LangEN: "Cache Hit",
+	},
+	"stats.cache_miss": {
+		LangZH: "缓存未命中",
+		LangEN: "Cache Miss",
+	},
+	"stats.cache_hit_rate": {
+		LangZH: "缓存命中率",
+		LangEN: "Cache Hit Rate",
+	},
+	"stats.tool": {
+		LangZH: "工具",
+		LangEN: "Tool",
+	},
+	"stats.calls": {
+		LangZH: "调用次数",
+		LangEN: "Calls",
 	},
 }
