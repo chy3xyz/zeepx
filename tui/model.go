@@ -1175,6 +1175,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.commandPaletteIdx = 0
 		}
 
+		// Tab file path completion (only when no palette / modals are open).
+		// Palette Tab already returned above; modal guards returned even earlier.
+		if msg.String() == "tab" && !m.streaming {
+			val := m.input.Value()
+			cursor := m.input.Cursor()
+			if newVal, ok := tabComplete(val, cursor); ok {
+				m.input.SetValue(newVal)
+				m.input.CursorEnd()
+				return m, nil
+			}
+		}
+
 		// Ctrl+A 全选态预处理:按下 Ctrl+A 后,任何其他按键都要先消费"全选"语义。
 		// 放在外层 switch 之前,确保所有后续 case 都看不到带 selected 的状态。
 		if m.inputAllSelected {
