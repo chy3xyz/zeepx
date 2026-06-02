@@ -1939,12 +1939,8 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 	case "/cost":
 		m.appendChat("assistant", m.costMessage())
 	case "/clear":
-		// 清空聊天历史(保留 system prompt 首条)
-		if len(m.history) > 0 && m.history[0].Role == "system" {
-			m.history = m.history[:1]
-		} else {
-			m.history = nil
-		}
+		// nil 强制 StartStream 下次重建 system prompt
+		m.history = nil
 		m.chatContent = newChatLog(maxChatBytes)
 		m.currentReply.Reset()
 		m.pendingUserText = ""
