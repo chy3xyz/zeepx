@@ -575,8 +575,10 @@ func (m model) submitUserInput(input string) (model, tea.Cmd) {
 	m.plan = nil
 
 	// 每轮重新生成 skill catalog,把最新的进化技能(L1 catalog + L2 匹配正文)注入。
-	evolvedCatalog := m.buildEvolvedCatalog()
-	matches := m.matchEvolvedSkills(input)
+	home, _ := os.UserHomeDir()
+	evolvedMetas := evolution.ListEvolved(home, m.workspace)
+	evolvedCatalog := buildEvolvedCatalog(evolvedMetas)
+	matches := matchEvolvedSkills(input, evolvedMetas)
 	var matchBody string
 	for _, match := range matches {
 		matchBody += fmt.Sprintf("\n## %s\n%s\n", match.Name, match.Body)

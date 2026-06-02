@@ -2,15 +2,12 @@ package tui
 
 import (
 	"zeepx/agent/evolution"
-	"os"
 	"sort"
 	"strings"
 )
 
 // buildEvolvedCatalog builds L1 catalog string from all evolved skills.
-func (m *model) buildEvolvedCatalog() string {
-	home, _ := os.UserHomeDir()
-	metas := evolution.ListEvolved(home, m.workspace)
+func buildEvolvedCatalog(metas []evolution.DraftMeta) string {
 	if len(metas) == 0 {
 		return ""
 	}
@@ -37,9 +34,7 @@ func (m *model) buildEvolvedCatalog() string {
 }
 
 // matchEvolvedSkills scores and selects up to 3 matching evolved skills for L2 injection.
-func (m *model) matchEvolvedSkills(userInput string) []evolution.EvolvedSkillMatch {
-	home, _ := os.UserHomeDir()
-	metas := evolution.ListEvolved(home, m.workspace)
+func matchEvolvedSkills(userInput string, metas []evolution.DraftMeta) []evolution.EvolvedSkillMatch {
 	if len(metas) == 0 {
 		return nil
 	}
