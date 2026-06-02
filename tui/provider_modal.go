@@ -10,7 +10,7 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-var providerNames = []string{"deepseek", "xiaomi-mimo", "kimi", "minimax"}
+var providerNames = []string{"deepseek", "anthropic", "xiaomi-mimo", "kimi", "minimax"}
 
 func (m *model) openProviderModal() {
 	m.showProviderModal = true
@@ -132,6 +132,14 @@ func providerDefaults(name string) *config.ProviderEntry {
 			Flash:    &config.ModelEntry{BaseURL: "https://api.deepseek.com", Model: "deepseek-v4-flash"},
 			Pro:      &config.ModelEntry{BaseURL: "https://api.deepseek.com", Model: "deepseek-v4-pro"},
 			CacheTTL: "1h",
+		}
+	case "anthropic":
+		return &config.ProviderEntry{
+			Priority: 2,
+			Protocol: "anthropic",
+			Flash:    &config.ModelEntry{Protocol: "anthropic", BaseURL: "https://api.anthropic.com", Model: "claude-sonnet-4-6"},
+			Pro:      &config.ModelEntry{Protocol: "anthropic", BaseURL: "https://api.anthropic.com", Model: "claude-opus-4-7"},
+			CacheTTL: "5m",
 		}
 	case "xiaomi-mimo":
 		return &config.ProviderEntry{

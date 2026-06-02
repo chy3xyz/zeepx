@@ -34,7 +34,8 @@ type ModelEntry struct {
 	BaseURL       string
 	Model         string
 	APIKey        string
-	ContextWindow int // 上下文窗口大小(tokens)
+	ContextWindow int    // 上下文窗口大小(tokens)
+	Protocol      string // "openai" (default) or "anthropic"
 }
 
 // === 给 TUI 的事件 ===
@@ -500,10 +501,9 @@ func StartStream(
 					currentEntry = fallbackEntry
 				}
 
-				assistantContent, reasoning, toolCalls, usage, err := streamOnce(
+				assistantContent, reasoning, toolCalls, usage, err := callStream(
 					ctx,
-					currentEntry.APIKey, currentEntry.BaseURL, currentEntry.Model,
-					convo, maxTokens, toolSpecs, ch,
+					currentEntry, convo, maxTokens, toolSpecs, ch,
 				)
 				if err != nil {
 					if errors.Is(err, context.Canceled) {
@@ -520,10 +520,9 @@ func StartStream(
 					providerName = fallbackName
 					currentEntry = fallbackEntry
 					// 重试当前轮次
-					assistantContent, reasoning, toolCalls, usage, err = streamOnce(
+					assistantContent, reasoning, toolCalls, usage, err = callStream(
 						ctx,
-						currentEntry.APIKey, currentEntry.BaseURL, currentEntry.Model,
-						convo, maxTokens, toolSpecs, ch,
+						currentEntry, convo, maxTokens, toolSpecs, ch,
 					)
 					if err != nil {
 						if errors.Is(err, context.Canceled) {
@@ -818,6 +817,22 @@ func runAutoCompression(entry ModelEntry, convo []ChatMessage, ctxWin int, seq i
 		summary += "\n最后模式: " + lastMode
 	}
 	return summary, cutIdx, 0, nil
+}
+
+// callStream routes a streaming request to either the OpenAI or Anthropic backend,
+// depending on the ModelEntry.Protocol field.
+func callStream(
+	ctx context.Context,
+	entry ModelEntry,
+	convo []ChatMessage,
+	maxTokens int,
+	toolSpecs []tools.OpenAIToolSpec,
+	ch chan<- tea.Msg,
+) (string, string, []ToolCall, *UsageInfo, error) {
+	if entry.Protocol == "anthropic" {
+		return streamOnceAnthropic(ctx, entry.APIKey, entry.BaseURL, entry.Model, convo, maxTokens, toolSpecs, ch)
+	}
+	return streamOnce(ctx, entry.APIKey, entry.BaseURL, entry.Model, convo, maxTokens, toolSpecs, ch)
 }
 
 // streamOnce 发起一次 chat/completions 请求,返回 (content, reasoning_content, tool_calls, usage, error)。

@@ -44,6 +44,7 @@ type ModelEntry struct {
 	Model         string `yaml:"model"`
 	APIKey        string `yaml:"api_key"`
 	ContextWindow int    `yaml:"context_window"` // 上下文窗口大小(tokens)
+	Protocol      string `yaml:"protocol"`      // "openai" (默认) or "anthropic"
 }
 
 // QuotaConfig 某个 provider 的 token 配额。
@@ -68,6 +69,7 @@ type ProviderEntry struct {
 	Quota    *QuotaConfig   `yaml:"quota"`
 	Pricing  *PricingConfig `yaml:"pricing"`
 	CacheTTL string         `yaml:"cache_ttl"` // "1h", "30m", "5m"
+	Protocol string         `yaml:"protocol"` // "openai" (默认) or "anthropic"
 }
 
 // CacheTTLDuration 解析 cache_ttl 字段为 time.Duration,失败返回 0。
@@ -170,7 +172,7 @@ func (c *Config) PrimaryProvider() (string, *ProviderEntry) {
 
 // WebEnabled 解析 web dashboard 是否开启。
 func (c *Config) WebEnabled() bool {
-	if v, ok := os.LookupEnv("DEEPX_WEB"); ok {
+	if v, ok := os.LookupEnv("ZEEPX_WEB"); ok {
 		switch strings.ToLower(strings.TrimSpace(v)) {
 		case "off", "0", "false", "no":
 			return false
@@ -186,7 +188,7 @@ func (c *Config) WebEnabled() bool {
 
 // WebPort 解析 web dashboard 端口。
 func (c *Config) WebPort() int {
-	if v, ok := os.LookupEnv("DEEPX_WEB_PORT"); ok {
+	if v, ok := os.LookupEnv("ZEEPX_WEB_PORT"); ok {
 		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 {
 			return n
 		}

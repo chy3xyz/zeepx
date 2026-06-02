@@ -1179,8 +1179,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Palette Tab already returned above; modal guards returned even earlier.
 		if msg.String() == "tab" && !m.streaming {
 			val := m.input.Value()
-			cursor := m.input.Cursor()
-			if newVal, ok := tabComplete(val, cursor); ok {
+			cursorPos := len(val) // bubbletea v2 Cursor() returns screen coords, use end-of-text
+			if newVal, ok := tabComplete(val, cursorPos); ok {
 				m.input.SetValue(newVal)
 				m.input.CursorEnd()
 				return m, nil

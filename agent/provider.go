@@ -425,6 +425,7 @@ func toModelEntry(e *config.ModelEntry) ModelEntry {
 		Model:         e.Model,
 		APIKey:        e.APIKey,
 		ContextWindow: e.ContextWindow,
+		Protocol:      e.Protocol,
 	}
 }
 
