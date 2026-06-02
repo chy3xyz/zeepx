@@ -136,6 +136,18 @@ func (m *Manager) SessionID() string { return m.sessionID }
 // RootDir 返回 session 目录绝对路径。
 func (m *Manager) RootDir() string { return m.rootDir }
 
+// Clear 清空当前 session 的所有持久化数据。
+func (m *Manager) Clear() error {
+	entries, err := os.ReadDir(m.rootDir)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		_ = os.RemoveAll(filepath.Join(m.rootDir, e.Name()))
+	}
+	return nil
+}
+
 // touchMeta 创建或更新 meta.json。失败静默,不影响主流程。
 func (m *Manager) touchMeta() {
 	path := filepath.Join(m.rootDir, "meta.json")

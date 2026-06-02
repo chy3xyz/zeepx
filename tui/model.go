@@ -1836,6 +1836,24 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 		m.switchToNextProvider()
 	case "/compact":
 		return m.startManualCompaction()
+	case "/clear":
+		// 清空聊天历史(保留 system prompt 首条)
+		if len(m.history) > 0 && m.history[0].Role == "system" {
+			m.history = m.history[:1]
+		} else {
+			m.history = nil
+		}
+		m.chatContent = newChatLog(maxChatBytes)
+		m.currentReply.Reset()
+		m.pendingUserText = ""
+		m.plan = nil
+		m.summary = ""
+		// 清除 session 持久化文件
+		if m.session != nil {
+			_ = m.session.Clear()
+		}
+		m.appendChat("System", T("clear.done"))
+		m.refreshViewport()
 	case "/help":
 		m.appendChat("assistant", T("help.body"))
 	default:
