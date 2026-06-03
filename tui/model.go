@@ -1718,6 +1718,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// 审核完成,恢复流监听继续工具循环
 		return m, agent.ListenToStream(m.streamCh)
 
+	case initResultMsg:
+		m.appendChat("System", msg.text)
+		return m, nil
+
 	case compressionResultMsg:
 		m.compacting = false
 		if msg.err != nil {
@@ -2051,7 +2055,7 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 	case "/apply":
 		m.appendChat("System", m.handleApply())
 	case "/init":
-		go m.runInit()
+		return m.runInitAsync()
 	case "/help":
 		m.appendChat("assistant", T("help.body"))
 	default:

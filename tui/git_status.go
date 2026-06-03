@@ -53,6 +53,13 @@ func readGitStatus(workspace string) (*gitStatus, error) {
 			case 'D':
 				gs.Deleted++
 			}
+			// 检查 worktree(未暂存)变更 — git porcelain XY 第二列
+			switch line[1] {
+			case 'M', 'R':
+				gs.Modified++
+			case 'D':
+				gs.Deleted++
+			}
 		}
 		gs.Clean = len(strings.TrimSpace(string(out))) == 0
 	}

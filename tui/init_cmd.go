@@ -9,8 +9,15 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+
 	"zeepx/agent"
 )
+
+var skipDirs = map[string]bool{
+	".git": true, "node_modules": true, "vendor": true, "target": true,
+	".codegraph": true, "dist": true, "build": true, "__pycache__": true,
+}
 
 const initPrompt = `You are analyzing a codebase to write a CLAUDE.md project context file.
 
@@ -27,41 +34,44 @@ Format: use markdown with ## headers. Keep it under 500 lines. Write ONLY the CL
 Project snapshot:
 %s`
 
-func (m *model) runInit() {
+type initResultMsg struct {
+	ok   bool
+	text string
+}
+
+func (m *model) runInitAsync() tea.Cmd {
+	workspace := m.workspace
 	m.appendChat("System", T("init.analyzing"))
 
-	// 1. Scan project
-	snapshot := buildProjectSnapshot(m.workspace)
-
-	// 2. Call flash model
 	_, entry := m.pm.Resolve("flash")
 	if entry.APIKey == "" || entry.Model == "" {
 		m.appendChat("System", T("init.no_api_key"))
-		return
+		return nil
 	}
 
+	snapshot := buildProjectSnapshot(workspace)
 	prompt := fmt.Sprintf(initPrompt, snapshot)
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
+	apiKey := entry.APIKey
+	baseURL := entry.BaseURL
+	model := entry.Model
 
-	result, err := agent.CallOnce(ctx,
-		entry.APIKey, entry.BaseURL, entry.Model,
-		[]agent.ChatMessage{{Role: "user", Content: prompt}},
-		8192,
-	)
-	if err != nil {
-		m.appendChat("System", fmt.Sprintf(T("init.failed"), err.Error()))
-		return
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+
+		result, err := agent.CallOnce(ctx, apiKey, baseURL, model,
+			[]agent.ChatMessage{{Role: "user", Content: prompt}}, 8192)
+		if err != nil {
+			return initResultMsg{ok: false, text: fmt.Sprintf(T("init.failed"), err.Error())}
+		}
+
+		path := filepath.Join(workspace, "CLAUDE.md")
+		if werr := os.WriteFile(path, []byte(result), 0600); werr != nil {
+			return initResultMsg{ok: false, text: fmt.Sprintf(T("init.write_failed"), werr.Error())}
+		}
+
+		return initResultMsg{ok: true, text: fmt.Sprintf(T("init.done"), path, len(result))}
 	}
-
-	// 3. Write to workspace root
-	path := filepath.Join(m.workspace, "CLAUDE.md")
-	if err := os.WriteFile(path, []byte(result), 0600); err != nil {
-		m.appendChat("System", fmt.Sprintf(T("init.write_failed"), err.Error()))
-		return
-	}
-
-	m.appendChat("System", fmt.Sprintf(T("init.done"), path, len(result)))
 }
 
 func buildProjectSnapshot(workspace string) string {
@@ -99,26 +109,16 @@ func buildProjectSnapshot(workspace string) string {
 	})
 	// Files (2 levels)
 	filepath.Walk(workspace, func(path string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() {
+		if err != nil {
+			return nil // skip files/dirs we can't read
+		}
+		if info.IsDir() {
 			base := filepath.Base(path)
-			skipDirs := map[string]bool{
-				".git": true, "node_modules": true, "vendor": true, "target": true,
-				".codegraph": true, "dist": true, "build": true, "__pycache__": true,
-			}
 			if skipDirs[base] {
-				if info.IsDir() {
-					return filepath.SkipDir
-				}
-				return nil
+				return filepath.SkipDir
 			}
 			if strings.HasPrefix(base, ".") && base != ".github" && base != ".deepx" && base != ".vscode" {
-				if info.IsDir() {
-					return filepath.SkipDir
-				}
-				return nil
-			}
-			if info.IsDir() {
-				return nil
+				return filepath.SkipDir
 			}
 			return nil
 		}

@@ -131,11 +131,10 @@ func checkReachable(baseURL string) bool {
 	client := &http.Client{Timeout: 3 * time.Second}
 	resp, err := client.Head(baseURL + "/v1/models")
 	if err != nil {
-		// Try just the base
 		resp, err = client.Head(baseURL)
-		if err != nil {
-			return false
-		}
+	}
+	if err != nil {
+		return false
 	}
 	defer resp.Body.Close()
 	return resp.StatusCode < 500
