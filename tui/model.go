@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"encoding/json"
 	"zeepx/agent"
 	"zeepx/agent/evolution"
 	"zeepx/config"
@@ -12,8 +13,10 @@ import (
 	"zeepx/web"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -497,6 +500,14 @@ func initialModel(pm *agent.ProviderManager, needsSetup bool, version string, hu
 			if m.session != nil {
 				_ = m.session.Append("assistant", msg)
 			}
+		}
+	}
+
+	// 恢复 plan 状态:从 gob 反序列化,重启后接续未完成的规划。
+	if sess != nil {
+		var planData PlanData
+		if err := sess.LoadGob("plan.gob", &planData); err == nil && len(planData.Items) > 0 {
+			m.plan = planFromData(&planData)
 		}
 	}
 
@@ -1326,6 +1337,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.insertImagePlaceholder(len(m.attachedImagePaths))
 				return m, nil
 			}
+		case "ctrl+o":
+			if m.selecting && m.selAnchor != m.selEnd {
+				text := m.collectSelectionText()
+				text = strings.TrimSpace(text)
+				if strings.HasPrefix(text, "/") || strings.HasPrefix(text, "./") || strings.HasPrefix(text, "~/") || strings.Contains(text, string(os.PathSeparator)) {
+					if strings.HasPrefix(text, "~/") {
+						home, _ := os.UserHomeDir()
+						text = filepath.Join(home, text[2:])
+					}
+					go openEditor(text)
+					m.appendChat("System", T("apply.editor_opening")+" "+text)
+				}
+			}
+			return m, nil
 		case "enter":
 			if m.streaming {
 				return m, nil
@@ -1556,6 +1581,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.plan = &planState{items: msg.Plans}
+		// 持久化 plan 到 gob,重启后可恢复。
+		if m.session != nil {
+			_ = m.session.SaveGob("plan.gob", m.plan.toData())
+		}
 		// 不写 chatContent — plan 通过 refreshViewport 的 live overlay 实时渲染,
 		// 每次 TaskStatusMsg 自然刷新出新 checkbox。
 		// 流结束时(StreamDoneMsg)再固化一次进 chatContent 留作历史。
@@ -1569,6 +1598,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// 只有 plan 已就位才有意义;否则可能是模型乱调,丢弃
 		if m.plan != nil {
 			m.plan.apply(msg)
+			// 持久化 plan 状态变更;全部完成后删除 gob 避免下次启动恢复已结束的 plan。
+			if m.session != nil {
+				if m.plan.allFinished() {
+					_ = os.Remove(filepath.Join(m.session.RootDir(), "plan.gob"))
+				} else {
+					_ = m.session.SaveGob("plan.gob", m.plan.toData())
+				}
+			}
 			m.refreshViewport() // 触发 live overlay 重渲染,checkbox 立刻更新
 		}
 		return m, agent.ListenToStream(m.streamCh)
@@ -2011,6 +2048,8 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 		}
 		m.appendChat("System", T("clear.done"))
 		m.refreshViewport()
+	case "/apply":
+		m.appendChat("System", m.handleApply())
 	case "/init":
 		go m.runInit()
 	case "/help":
@@ -2020,6 +2059,87 @@ func (m *model) handleSlashCommand(input string) tea.Cmd {
 	}
 	return nil
 }
+
+// handleApply 查找历史中最近一次 Write/Update 工具调用结果,并将其内容写入对应文件。
+func (m *model) handleApply() string {
+	// 从后往前搜最近的 tool 消息,Name 是 Write 或 Update
+	var lastToolName string
+	var lastToolContent string
+	foundToolIdx := -1
+	for i := len(m.history) - 1; i >= 0; i-- {
+		msg := m.history[i]
+		if msg.Role == "tool" && (msg.Name == "Write" || msg.Name == "Update") {
+			lastToolName = msg.Name
+			lastToolContent = msg.Content
+			foundToolIdx = i
+			break
+		}
+	}
+	if foundToolIdx < 0 {
+		return T("apply.no_tool_result")
+	}
+
+	if lastToolContent == "" {
+		return T("apply.empty_result")
+	}
+
+	// 向回找对应的 assistant 消息,从中提取 file_path
+	var filePath string
+	for i := foundToolIdx - 1; i >= 0; i-- {
+		msg := m.history[i]
+		if msg.Role == "assistant" && len(msg.ToolCalls) > 0 {
+			for _, tc := range msg.ToolCalls {
+				if tc.Function.Name == lastToolName {
+					var argsMap map[string]interface{}
+					if err := json.Unmarshal([]byte(tc.Function.Arguments), &argsMap); err == nil {
+						if p, ok := argsMap["file_path"].(string); ok {
+							filePath = p
+						} else if p, ok := argsMap["filePath"].(string); ok {
+							filePath = p
+						} else if p, ok := argsMap["path"].(string); ok {
+							filePath = p
+						}
+					}
+					break
+				}
+			}
+			break
+		}
+	}
+	if filePath == "" {
+		return T("apply.no_file_path")
+	}
+
+	if err := os.WriteFile(filePath, []byte(lastToolContent), 0o644); err != nil {
+		return fmt.Sprintf(T("apply.write_failed"), filePath, err.Error())
+	}
+	return fmt.Sprintf(T("apply.success"), filePath, len(lastToolContent))
+}
+
+// openEditor 用系统默认编辑器打开指定文件路径。
+func openEditor(path string) {
+	var cmd *exec.Cmd
+	editor := os.Getenv("EDITOR")
+	if editor == "" {
+		editor = os.Getenv("VISUAL")
+	}
+	if editor == "" {
+		switch runtime.GOOS {
+		case "darwin":
+			cmd = exec.Command("open", path)
+		case "linux":
+			cmd = exec.Command("xdg-open", path)
+		case "windows":
+			cmd = exec.Command("cmd", "/c", "start", path)
+		default:
+			return
+		}
+	} else {
+		cmd = exec.Command(editor, path)
+	}
+	_ = cmd.Start()
+}
+
 // searchChatHistory 在聊天历史中搜索关键词,返回格式化的匹配结果。
 // 每个匹配行附带上下文(前一行 + 后一行),关键词高亮,行号标注。
 // 最多返回 50 条匹配,超出部分截断提示。

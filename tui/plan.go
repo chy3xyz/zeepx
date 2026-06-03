@@ -8,11 +8,32 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
+// PlanData 是 planState 的可序列化形式,用于 gob 持久化。
+type PlanData struct {
+	Items []agent.PlanItem
+}
+
 // planState 持有当前活跃的规划及其状态。
 // 由 agent.PlanCreatedMsg 初始化,agent.TaskStatusMsg 增量更新。
 // nil 表示当前无规划。
 type planState struct {
 	items []agent.PlanItem
+}
+
+// toData 把 planState 导出为可序列化的 PlanData。
+func (p *planState) toData() *PlanData {
+	if p == nil {
+		return nil
+	}
+	return &PlanData{Items: p.items}
+}
+
+// planFromData 从 PlanData 重建 planState。
+func planFromData(d *PlanData) *planState {
+	if d == nil || len(d.Items) == 0 {
+		return nil
+	}
+	return &planState{items: d.Items}
 }
 
 // apply 处理 TaskStatusMsg,把 plan 状态写到对应项。

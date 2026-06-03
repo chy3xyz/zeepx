@@ -258,6 +258,49 @@ func (m *Manager) refreshTools() {
 			})
 		}
 	}
+
+	// 为支持 resources 的 server 注册 readResource 工具。
+	for _, e := range entries {
+		resources, err := e.client.ListResources()
+		if err != nil || len(resources) == 0 {
+			continue
+		}
+		client := e.client
+		server := e.server
+		out = append(out, tools.Tool{
+			Name:        "mcp__" + server + "__readResource",
+			Description: fmt.Sprintf("[MCP:%s] 读取 MCP 资源。可用资源: %s", server, formatResourceListCompact(resources)),
+			Parameters: tools.ToolParam{
+				Type: "object",
+				Properties: map[string]tools.PropDef{
+					"uri": {Type: "string", Description: "要读取的资源 URI"},
+				},
+				Required: []string{"uri"},
+			},
+			ReadOnly: true,
+			Executor: func(args map[string]any) tools.ToolResult {
+				uri, ok := args["uri"].(string)
+				if !ok || uri == "" {
+					return tools.ToolResult{Output: "缺少必填参数 uri", Success: false}
+				}
+				result, err := client.ReadResource(uri)
+				if err != nil {
+					return tools.ToolResult{Output: "读取资源失败: " + err.Error(), Success: false}
+				}
+				var sb []byte
+				for _, c := range result.Contents {
+					if c.Text != "" {
+						if len(sb) > 0 {
+							sb = append(sb, '\n')
+						}
+						sb = append(sb, c.Text...)
+					}
+				}
+				return tools.ToolResult{Output: string(sb), Success: true}
+			},
+		})
+	}
+
 	tools.SetMCPTools(out)
 }
 

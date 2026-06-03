@@ -7,7 +7,8 @@ import (
 	"testing"
 )
 
-// fakeServerSrc 是一个最小的 stdio MCP server:回应 initialize / tools/list / tools/call。
+// fakeServerSrc 是一个最小的 stdio MCP server:回应 initialize / tools/list / tools/call /
+// resources/list / resources/read。
 const fakeServerSrc = `package main
 import ("bufio";"encoding/json";"fmt";"os")
 func main(){
@@ -29,6 +30,24 @@ func main(){
 			p,_ := req["params"].(map[string]any)
 			a,_ := p["arguments"].(map[string]any)
 			result = map[string]any{"content":[]any{map[string]any{"type":"text","text":fmt.Sprint(a["text"])}}}
+		case "resources/list":
+			result = map[string]any{"resources":[]any{
+				map[string]any{"uri":"res://greeting","name":"greeting","description":"问候语"},
+				map[string]any{"uri":"res://info","name":"info","mimeType":"application/json"},
+			}}
+		case "resources/read":
+			p,_ := req["params"].(map[string]any)
+			uri,_ := p["uri"].(string)
+			var content any
+			switch uri {
+			case "res://greeting":
+				content = map[string]any{"uri":uri,"mimeType":"text/plain","text":"hello from resource"}
+			case "res://info":
+				content = map[string]any{"uri":uri,"mimeType":"application/json","text":"{\"version\":1}"}
+			default:
+				content = map[string]any{"uri":uri,"mimeType":"text/plain","text":"unknown: "+uri}
+			}
+			result = map[string]any{"contents":[]any{content}}
 		}
 		b,_ := json.Marshal(map[string]any{"jsonrpc":"2.0","id":id,"result":result})
 		fmt.Fprintln(os.Stdout, string(b))
@@ -75,6 +94,53 @@ func TestClientHandshakeAndCall(t *testing.T) {
 		t.Fatalf("CallTool = %q, 期望 hello", out)
 	}
 	t.Log("MCP 握手 / tools.list / tools.call 全通 ✓")
+}
+
+func TestClientResources(t *testing.T) {
+	bin := buildFakeServer(t)
+	c, err := Connect(ServerConfig{Name: "fake", Command: bin})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+
+	// ListResources
+	resources, err := c.ListResources()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resources) != 2 {
+		t.Fatalf("ListResources = %d items, 期望 2", len(resources))
+	}
+	if resources[0].URI != "res://greeting" {
+		t.Fatalf("resource[0].URI = %q, 期望 res://greeting", resources[0].URI)
+	}
+	if resources[1].Name != "info" {
+		t.Fatalf("resource[1].Name = %q, 期望 info", resources[1].Name)
+	}
+
+	// ReadResource
+	result, err := c.ReadResource("res://greeting")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Contents) != 1 {
+		t.Fatalf("ReadResource contents len = %d, 期望 1", len(result.Contents))
+	}
+	if result.Contents[0].Text != "hello from resource" {
+		t.Fatalf("ReadResource text = %q, 期望 'hello from resource'", result.Contents[0].Text)
+	}
+
+	// ReadResource with JSON content
+	result2, err := c.ReadResource("res://info")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result2.Contents[0].MimeType != "application/json" {
+		t.Fatalf("MimeType = %q, 期望 application/json", result2.Contents[0].MimeType)
+	}
+
+	t.Log("MCP resources/list / resources/read 全通 ✓")
 }
 
 func TestConfigRoundTrip(t *testing.T) {

@@ -157,6 +157,10 @@ var translations = map[string]map[Lang]string{
 		LangZH: "清空当前会话",
 		LangEN: "Clear current session",
 	},
+	"cmd.apply.desc": {
+		LangZH: "应用最近一次 Write/Update 结果到文件",
+		LangEN: "Apply the most recent Write/Update result to file",
+	},
 	"clear.done": {
 		LangZH: "会话已清空",
 		LangEN: "Session cleared",
@@ -215,11 +219,13 @@ var translations = map[string]map[Lang]string{
 			"- `/compact` — 手动压缩会话历史(保留尾部 20%)\n" +
 			"- `/cost` — 显示 token 费用统计\n" +
 			"- `/stats` — 显示会话统计\n" +
+			"- `/apply` — 应用最近一次 Write/Update 结果到文件\n" +
 			"- `/help` — 帮助\n\n" +
 			"**快捷键**\n\n" +
 			"- `Enter` — 发送\n" +
 			"- `Ctrl+Shift+A` / macOS `Cmd+Shift+A` — 输入框全选\n" +
 			"- `Ctrl+V` — 粘贴(含图片)\n" +
+			"- `Ctrl+O` — 打开选中的文件路径\n" +
 			"- `Esc` — 中断当前对话\n" +
 			"- `Ctrl+C` — 退出程序",
 		LangEN: "\n**Slash commands**\n\n" +
@@ -239,11 +245,13 @@ var translations = map[string]map[Lang]string{
 			"- `/compact` — Manually compact session history (keep last 20%)\n" +
 			"- `/cost` — Show token cost statistics\n" +
 			"- `/stats` — Show session statistics\n" +
+			"- `/apply` — Apply the most recent Write/Update result to file\n" +
 			"- `/help` — Help\n\n" +
 			"**Keybindings**\n\n" +
 			"- `Enter` — Send\n" +
 			"- `Ctrl+Shift+A` / macOS `Cmd+Shift+A` — Select all in input\n" +
 			"- `Ctrl+V` — Paste (including images)\n" +
+			"- `Ctrl+O` — Open selected file path\n" +
 			"- `Esc` — Interrupt current turn\n" +
 			"- `Ctrl+C` — Quit",
 	},
@@ -550,5 +558,31 @@ var translations = map[string]map[Lang]string{
 	"stats.calls": {
 		LangZH: "调用次数",
 		LangEN: "Calls",
+	},
+
+	// === /apply 命令 ===
+	"apply.no_tool_result": {
+		LangZH: "没有找到最近的 Write/Update 操作",
+		LangEN: "No recent Write/Update operation found",
+	},
+	"apply.empty_result": {
+		LangZH: "最近一次工具调用的结果为空",
+		LangEN: "The most recent tool call result is empty",
+	},
+	"apply.no_file_path": {
+		LangZH: "无法从工具参数中提取文件路径",
+		LangEN: "Could not extract file path from tool arguments",
+	},
+	"apply.write_failed": {
+		LangZH: "写入 %s 失败: %s",
+		LangEN: "Write to %s failed: %s",
+	},
+	"apply.success": {
+		LangZH: "已应用到 %s (%d bytes)",
+		LangEN: "Applied to %s (%d bytes)",
+	},
+	"apply.editor_opening": {
+		LangZH: "正在打开:",
+		LangEN: "Opening:",
 	},
 }
