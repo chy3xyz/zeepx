@@ -106,7 +106,7 @@ func (m *model) recordTurnStats(toolCalls int, usage *agent.UsageInfo, role stri
 	}
 	if role == "flash" {
 		m.stats.FlashUses++
-	} else {
+	} else if role == "pro" {
 		m.stats.ProUses++
 	}
 }

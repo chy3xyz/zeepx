@@ -150,7 +150,7 @@ var (
 // renderDiff 检测内容是否包含 old/new 代码段，按 git-diff 渲染。
 // 优先检测统一 diff 格式（+++/---），否则尝试检测代码模式并渲染为代码块。
 func renderDiff(content string) string {
-	if !strings.Contains(content, "+++") && !strings.Contains(content, "---") {
+	if !strings.Contains(content, "+++") || !strings.Contains(content, "---") {
 		if looksLikeCode(content) {
 			return renderCodeBlock(content)
 		}

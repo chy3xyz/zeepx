@@ -158,8 +158,9 @@ func buildProjectSnapshot(workspace string) string {
 		data, err := os.ReadFile(path)
 		if err == nil {
 			content := string(data)
-			if len(content) > 2048 {
-				content = content[:2048] + "\n... (truncated)"
+			if len([]rune(content)) > 2048 {
+				runes := []rune(content)
+				content = string(runes[:2048]) + "\n... (truncated)"
 			}
 			sb.WriteString(fmt.Sprintf("## Existing %s\n```\n%s\n```\n\n", name, content))
 		}
