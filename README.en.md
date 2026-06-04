@@ -1,14 +1,14 @@
 <div align="center">
 
-# deepx-code
+# zeepx
 
 **A multi-model terminal coding agent -- single binary, cache-friendly, with a built-in code graph, local OCR, and multi-provider smart fallback**
 
-[![Go](https://img.shields.io/badge/built%20with-Go-00ADD8?logo=go&logoColor=white)](https://go.dev) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/chy3xyz/deepx-code?color=success)](https://github.com/chy3xyz/deepx-code/releases) [![Stars](https://img.shields.io/github/stars/chy3xyz/deepx-code?style=flat)](https://github.com/chy3xyz/deepx-code/stargazers) ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
+[![Go](https://img.shields.io/badge/built%20with-Go-00ADD8?logo=go&logoColor=white)](https://go.dev) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/chy3xyz/zeepx?color=success)](https://github.com/chy3xyz/zeepx/releases) [![Stars](https://img.shields.io/github/stars/chy3xyz/zeepx?style=flat)](https://github.com/chy3xyz/zeepx/stargazers) ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
 
 [简体中文](README.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-![deepx-code demo](assets/demo.gif)
+![zeepx demo](assets/demo.gif)
 
 </div>
 
@@ -34,7 +34,7 @@
 
 ## 📊 vs Claude Code
 
-|                   | **deepx-code**                            | Claude Code              |
+|                   | **zeepx**                            | Claude Code              |
 | :---------------- | :---------------------------------------- | :----------------------- |
 | Distribution      | Single Go binary, one-line `curl`         | Node (npm)               |
 | Open source       | ✅ MIT                                    | ❌ Closed                |
@@ -48,7 +48,7 @@
 | Skill ecosystem   | ✅ (reuses Claude skill dirs)              | ✅                       |
 
 > [!NOTE]
-> This isn't about model quality itself; deepx-code's trade-off is **cost, open source, a single binary, a built-in code graph, and offline OCR**.
+> This isn't about model quality itself; zeepx's trade-off is **cost, open source, a single binary, a built-in code graph, and offline OCR**.
 
 ## 🚀 Quick Start
 
@@ -56,27 +56,27 @@
 
 ```bash
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/chy3xyz/deepx-code/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chy3xyz/zeepx/main/scripts/install.sh | bash
 
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/chy3xyz/deepx-code/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/chy3xyz/zeepx/main/scripts/install.ps1 | iex
 ```
 
-Installs to `~/.local/bin/deepx`; upgrade any time with `deepx upgrade`.
+Installs to `~/.local/bin/zeepx`; upgrade any time with `zeepx upgrade`.
 
 **2. Enter a project and launch**
 
 ```bash
 cd <your-project>
-deepx
+zeepx
 ```
 
 **3. Configure**
 
 | Item            | How                                                          |
 | :-------------- | :----------------------------------------------------------- |
-| Provider & Key  | A wizard prompts on first run and persists to `~/.deepx/model.yaml` (defaults `deepseek-v4-flash` / `deepseek-v4-pro`, 1M context). Use `/provider` to add Anthropic, MiMo, Kimi, MiniMax, etc. Reconfigure with `/config`. |
-| Skills          | Drop into `<workspace>/.deepx/skills/`, or reuse `~/.claude/skills/` etc. |
+| Provider & Key  | A wizard prompts on first run and persists to `~/.zeepx/model.yaml` (defaults `deepseek-v4-flash` / `deepseek-v4-pro`, 1M context). Use `/provider` to add Anthropic, MiMo, Kimi, MiniMax, etc. Reconfigure with `/config`. |
+| Skills          | Drop into `<workspace>/.zeepx/skills/`, or reuse `~/.claude/skills/` etc. |
 | MCP             | Add via `/mcp-add` inside the TUI; list with `/mcp-list`.    |
 
 ## 🧠 Core Mechanisms
@@ -84,7 +84,7 @@ deepx
 <details>
 <summary><b>Model routing (local, zero latency, zero tokens)</b></summary>
 
-When your message arrives, deepx does local keyword matching + a length check and picks the starting model instantly, with no extra LLM tokens:
+When your message arrives, zeepx does local keyword matching + a length check and picks the starting model instantly, with no extra LLM tokens:
 
 ```
 contains "refactor / architecture / debug ..."  --> straight to pro
@@ -100,7 +100,7 @@ Covers Chinese (Simplified / Traditional) / English / Japanese / Korean. Mid-tur
 <summary><b>Session persistence (gob binary, lossless resume)</b></summary>
 
 ```
-~/.deepx/sessions/<sha1(workspace)[:16]>/
+~/.zeepx/sessions/<sha1(workspace)[:16]>/
 ├── meta.json          # workspace metadata
 ├── state.json         # compaction state + usage snapshot
 ├── YYYY-MM-DD.jsonl   # text log (for Memory search)
@@ -179,7 +179,7 @@ A built-in symbol-graph engine lets the model do symbol-level navigation + call-
 Configure multiple AI providers in parallel -- priority ordering, quotas, and automatic fallback:
 
 ```
-~/.deepx/model.yaml
+~/.zeepx/model.yaml
   providers:
     deepseek:     (priority: 1)  api.deepseek.com              deepseek-v4-flash / deepseek-v4-pro
     anthropic:    (priority: 2)  api.anthropic.com             claude-sonnet-4-6 / claude-opus-4-7
@@ -204,7 +204,7 @@ The agent learns automatically from every successful conversation, gradually acc
 Conversation complete (StreamDoneMsg)
   --> Observer captures snapshot (user task + tool call chain + final output)
   --> Crystallizer analyzes with flash model, extracts reusable patterns
-  --> Dedup check, then writes to ~/.deepx/evolution/drafts/
+  --> Dedup check, then writes to ~/.zeepx/evolution/drafts/
   --> /evolve-review opens the review modal
   --> Approved --> written to skills/evolved/ (standard SKILL.md)
   --> Injected into future conversations: L1 directory listing + L2 keyword-match full-text
@@ -213,7 +213,7 @@ Conversation complete (StreamDoneMsg)
 - **Auto-trigger**: tasks with >=2 tool calls, at most once per hour
 - **Manual trigger**: `/evolve` to force extraction from the current turn
 - **Dedup & merge**: auto-merge when keyword similarity with an existing draft/evolved skill exceeds 80%
-- **Layered storage**: `scope: global` stores in `~/.deepx/skills/evolved/`, `scope: project` stores in `<ws>/.deepx/skills/evolved/`
+- **Layered storage**: `scope: global` stores in `~/.zeepx/skills/evolved/`, `scope: project` stores in `<ws>/.zeepx/skills/evolved/`
 - **7-day expiry**: unreviewed drafts are auto-archived
 
 ## 🧰 Tools
@@ -261,8 +261,8 @@ Conversation complete (StreamDoneMsg)
 ## 📦 Skill Ecosystem
 
 ```
-workspace  <wd>/.deepx/skills/
-global     ~/.agents/skills/ --> ~/.claude/skills/ --> ~/.deepx/skills/
+workspace  <wd>/.zeepx/skills/
+global     ~/.agents/skills/ --> ~/.claude/skills/ --> ~/.zeepx/skills/
 ```
 
 - workspace-level can be `git add`-ed and shared with your team
@@ -314,10 +314,10 @@ Compaction:
 **Directory Layout**
 
 ```
-deepx/
+zeepx/
 ├── main.go
 ├── agent/      StartStream tool loop + routing + DAG scheduler + sub-agents + Provider management + Anthropic protocol + Skill evolution
-├── config/     ~/.deepx/model.yaml read/write (multi-provider + pricing + quota)
+├── config/     ~/.zeepx/model.yaml read/write (multi-provider + pricing + quota)
 ├── evolution/  Skill self-evolution: Observer + Crystallizer + Draft lifecycle
 ├── session/    gob persistence + JSONL log + compaction state
 ├── tools/      all tool implementations (read/write / search / OCR / Memory / Skill / Plan / CodeGraph)
@@ -340,9 +340,9 @@ deepx/
 
 ```bash
 # macOS / Linux
-rm -f ~/.local/bin/deepx && rm -rf ~/.deepx
+rm -f ~/.local/bin/zeepx && rm -rf ~/.zeepx
 
-# Windows: delete %LOCALAPPDATA%\Programs\deepx and %USERPROFILE%\.deepx
+# Windows: delete %LOCALAPPDATA%\Programs\zeepx and %USERPROFILE%\.zeepx
 ```
 
 ## 📄 License

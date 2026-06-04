@@ -1,14 +1,14 @@
 <div align="center">
 
-# deepx-code
+# zeepx
 
 **多模型终端编程 Agent —— 单二进制、缓存友好、内置代码图谱、本地 OCR、多 Provider 智能回退**
 
-[![Go](https://img.shields.io/badge/built%20with-Go-00ADD8?logo=go&logoColor=white)](https://go.dev) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/chy3xyz/deepx-code?color=success)](https://github.com/chy3xyz/deepx-code/releases) [![Stars](https://img.shields.io/github/stars/chy3xyz/deepx-code?style=flat)](https://github.com/chy3xyz/deepx-code/stargazers) ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
+[![Go](https://img.shields.io/badge/built%20with-Go-00ADD8?logo=go&logoColor=white)](https://go.dev) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/chy3xyz/zeepx?color=success)](https://github.com/chy3xyz/zeepx/releases) [![Stars](https://img.shields.io/github/stars/chy3xyz/zeepx?style=flat)](https://github.com/chy3xyz/zeepx/stargazers) ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
 
 简体中文 · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-![deepx-code demo](assets/demo.gif)
+![zeepx demo](assets/demo.gif)
 
 </div>
 
@@ -34,7 +34,7 @@
 
 ## 📊 对比 Claude Code
 
-|                  | **deepx-code**                       | Claude Code            |
+|                  | **zeepx**                       | Claude Code            |
 | :--------------- | :----------------------------------- | :--------------------- |
 | 分发             | Go 单二进制，`curl` 一行装           | Node（npm）            |
 | 开源             | ✅ MIT                               | ❌ 闭源                |
@@ -48,7 +48,7 @@
 | Skill 生态       | ✅（兼容 Claude skill 目录）          | ✅                     |
 
 > [!NOTE]
-> 这张表不比模型质量本身；deepx-code 的取舍是 **成本、开源、单二进制、内置代码图谱与离线 OCR**。
+> 这张表不比模型质量本身；zeepx 的取舍是 **成本、开源、单二进制、内置代码图谱与离线 OCR**。
 
 ## 🚀 快速开始
 
@@ -56,27 +56,27 @@
 
 ```bash
 # macOS / Linux
-curl -fsSL https://raw.githubusercontent.com/chy3xyz/deepx-code/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chy3xyz/zeepx/main/scripts/install.sh | bash
 
 # Windows (PowerShell)
-irm https://raw.githubusercontent.com/chy3xyz/deepx-code/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/chy3xyz/zeepx/main/scripts/install.ps1 | iex
 ```
 
-安装到 `~/.local/bin/deepx`，随时用 `deepx upgrade` 升级。
+安装到 `~/.local/bin/zeepx`，随时用 `zeepx upgrade` 升级。
 
 **2. 进入项目并启动**
 
 ```bash
 cd <你的项目目录>
-deepx
+zeepx
 ```
 
 **3. 配置**
 
 | 项目        | 怎么做                                                        |
 | :---------- | :----------------------------------------------------------- |
-| DeepSeek Key | 首次启动弹出向导填入，持久化到 `~/.deepx/model.yaml`（默认 `deepseek-v4-flash` / `deepseek-v4-pro`，1M 上下文）。也可 `/config` 重配。 |
-| Skill       | 放到 `<工作区>/.deepx/skills/`，或复用 `~/.claude/skills/` 等已有目录。 |
+| DeepSeek Key | 首次启动弹出向导填入，持久化到 `~/.zeepx/model.yaml`（默认 `deepseek-v4-flash` / `deepseek-v4-pro`，1M 上下文）。也可 `/config` 重配。 |
+| Skill       | 放到 `<工作区>/.zeepx/skills/`，或复用 `~/.claude/skills/` 等已有目录。 |
 | MCP         | TUI 内 `/mcp-add` 添加，`/mcp-list` 查看。                    |
 
 ## 🧠 核心机制
@@ -84,7 +84,7 @@ deepx
 <details>
 <summary><b>模型路由（本地，零延迟，零 token）</b></summary>
 
-用户消息发来时，deepx 在本地做关键词匹配 + 长度判定，瞬间决定起手模型，不额外消耗任何 LLM token：
+用户消息发来时，zeepx 在本地做关键词匹配 + 长度判定，瞬间决定起手模型，不额外消耗任何 LLM token：
 
 ```
 消息含 "重构 / refactor / architecture / 调试 …" → 直接升 pro
@@ -100,7 +100,7 @@ deepx
 <summary><b>会话持久化（gob 二进制，无损续接）</b></summary>
 
 ```
-~/.deepx/sessions/<sha1(workspace)[:16]>/
+~/.zeepx/sessions/<sha1(workspace)[:16]>/
 ├── meta.json          # 工作区元信息
 ├── state.json         # 压缩状态 + 用量快照
 ├── YYYY-MM-DD.jsonl   # 文本日志（Memory 搜索用）
@@ -179,7 +179,7 @@ CreatePlan
 支持多个 AI 供应商并行配置，优先级 + 配额 + 自动回退：
 
 ```
-~/.deepx/model.yaml
+~/.zeepx/model.yaml
   providers:
     deepseek:     (priority: 1)  api.deepseek.com          deepseek-v4-flash / deepseek-v4-pro
     anthropic:    (priority: 2)  api.anthropic.com         claude-sonnet-4-6 / claude-opus-4-7
@@ -204,7 +204,7 @@ Agent 从每次成功对话中自动学习，逐步积累专业能力：
 对话完成 (StreamDoneMsg)
   → Observer 捕获快照 (用户任务 + 工具调用链 + 最终产出)
   → Crystallizer 用 flash 模型分析，提取可复用模式
-  → 去重检查后写入 ~/.deepx/evolution/drafts/
+  → 去重检查后写入 ~/.zeepx/evolution/drafts/
   → /evolve-review 打开审核 Modal
   → 批准 → 写入 skills/evolved/ (生成标准 SKILL.md)
   → 下次对话自动注入 L1 目录 + L2 关键词匹配全文
@@ -213,7 +213,7 @@ Agent 从每次成功对话中自动学习，逐步积累专业能力：
 - **自动触发**：≥2 个工具调用的任务，每小时最多一次
 - **手动触发**：`/evolve` 强制提取本轮模式
 - **去重合并**：与已有 draft/evolved skill 关键词相似度 >80% 时自动合并
-- **分层存储**：`scope: global` 存 `~/.deepx/skills/evolved/`，`scope: project` 存 `<ws>/.deepx/skills/evolved/`
+- **分层存储**：`scope: global` 存 `~/.zeepx/skills/evolved/`，`scope: project` 存 `<ws>/.zeepx/skills/evolved/`
 - **7 天过期**：未审核 draft 自动归档
 
 ## 🧰 工具集
@@ -259,8 +259,8 @@ Agent 从每次成功对话中自动学习，逐步积累专业能力：
 ## 📦 Skills 生态
 
 ```
-workspace 级  <wd>/.deepx/skills/
-global 级     ~/.agents/skills/ → ~/.claude/skills/ → ~/.deepx/skills/
+workspace 级  <wd>/.zeepx/skills/
+global 级     ~/.agents/skills/ → ~/.claude/skills/ → ~/.zeepx/skills/
 ```
 
 - workspace 级可 `git add` 共享给团队
@@ -299,10 +299,10 @@ global 级     ~/.agents/skills/ → ~/.claude/skills/ → ~/.deepx/skills/
 **目录结构**
 
 ```
-deepx/
+zeepx/
 ├── main.go
 ├── agent/      StartStream 工具循环 + 路由 + DAG 调度 + 子 agent + Provider 管理 + Anthropic 协议 + Skill 进化
-├── config/     ~/.deepx/model.yaml 读写 (多 Provider + 定价 + 配额)
+├── config/     ~/.zeepx/model.yaml 读写 (多 Provider + 定价 + 配额)
 ├── evolution/  Skill 自我进化: Observer + Crystallizer + Draft 生命周期
 ├── session/    gob 持久化 + JSONL 日志 + 会话压缩状态
 ├── tools/      全部工具实现（读写 / 搜索 / OCR / Memory / Skill / Plan / CodeGraph）
@@ -325,9 +325,9 @@ deepx/
 
 ```bash
 # macOS / Linux
-rm -f ~/.local/bin/deepx && rm -rf ~/.deepx
+rm -f ~/.local/bin/zeepx && rm -rf ~/.zeepx
 
-# Windows：删除 %LOCALAPPDATA%\Programs\deepx 和 %USERPROFILE%\.deepx
+# Windows：删除 %LOCALAPPDATA%\Programs\zeepx 和 %USERPROFILE%\.zeepx
 ```
 
 ## 📄 License
