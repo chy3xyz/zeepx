@@ -2,7 +2,7 @@
 
 # deepx-code
 
-**DeepSeek ネイティブのターミナル向けコーディングエージェント —— 単一バイナリ・キャッシュフレンドリー・コードグラフとローカル OCR を内蔵**
+**マルチモデル対応ターミナルコーディングエージェント —— 単一バイナリ・キャッシュフレンドリー・コードグラフとローカル OCR を内蔵、マルチプロバイダのスマートフォールバック付き**
 
 [![Go](https://img.shields.io/badge/built%20with-Go-00ADD8?logo=go&logoColor=white)](https://go.dev) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Release](https://img.shields.io/github/v/release/chy3xyz/deepx-code?color=success)](https://github.com/chy3xyz/deepx-code/releases) [![Stars](https://img.shields.io/github/stars/chy3xyz/deepx-code?style=flat)](https://github.com/chy3xyz/deepx-code/stargazers) ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey)
 
@@ -13,34 +13,39 @@
 </div>
 
 > [!TIP]
-> **⚡ 長いセッションで実測 ~99% の prompt-cache ヒット**（実際のセッション：41,591 トークン中 41,472 がキャッシュ）。DeepSeek はキャッシュヒットの入力をキャッシュミスの数十分の一で課金するため（[公式料金](https://api-docs.deepseek.com/quick_start/pricing)）、長時間の実行でも繰り返しのコンテキストにほとんど課金されません。
+> **⚡ 長いセッションで実測 ~99% の prompt-cache ヒット**（実際のセッション：41,591 トークン中 41,472 がキャッシュ）。DeepSeek はキャッシュヒットの入力をキャッシュミスの数分の一で課金するため（[公式料金](https://api-docs.deepseek.com/quick_start/pricing)）、長時間の実行でも繰り返しのコンテキストにほとんど課金されません。
 
 ---
 
 ## ✨ 特長
 
 - **🦫 単一の Go バイナリ** —— Node / Python ランタイム不要、`curl` 一行でインストール、macOS / Linux / Windows 対応。
-- **💰 キャッシュフレンドリーで長時間でも安い** —— DeepSeek のプレフィックスキャッシュを軸に設計（実測 ~99% ヒット）。ローカルキーワードルーティングは毎ターン、遅延ゼロ・トークンゼロで起動。
-- **🧭 コードグラフ内蔵（codegraph）** —— シンボル単位の定義ジャンプ / 呼び出し元 / インターフェース実装 / 影響範囲。Go は `go/types` で正確に解析し、リポジトリ全体の grep を置き換えます。
+- **🌐 マルチプロバイダ・スマートルーティング** —— DeepSeek / Anthropic Claude / XiaoMi MiMo / MiniMax / Kimi に対応。クォータ枯渇や API エラー時に自動フォールバック。`/provider` モーダルで設定、`/switch` で手動切替。
+- **💰 キャッシュフレンドリーで長時間でも安い** —— プレフィックスキャッシュを軸に設計（実測 ~99% ヒット）。ローカルキーワードルーティングは毎ターン、遅延ゼロ・トークンゼロで起動。`/cost` でトークンコストをリアルタイム表示。
+- **🧭 コードグラフ内蔵（codegraph）** —— シンボル単位の定義ジャンプ / 呼び出し元 / インターフェース実装 / 影響範囲分析。Go は `go/types` で正確に解析し、リポジトリ全体の grep を置き換えます。
 - **👀 ローカル画像 OCR（PaddleOCR）** —— スクリーンショットの文字をオフラインで読み取り、マルチモーダル API は不要。
+- **💬 AskUserQuestion** —— LLM が会話の途中で質問ボックス（単一選択 / 複数選択）をポップアップ表示し、要件やアプローチをユーザーに確認。誤った方向にトークンを浪費するのを防ぎます。
 - **🧠 デュアルモデル自動ルーティング** —— 軽い処理は flash、複雑なタスクは自動で pro に昇格。`/auto` `/plan` `/review` で手動制御も可能。
 - **🗂️ 逐次 Todo + 並列 Plan DAG** —— 多段階タスクは可視チェックリストで一歩ずつ。独立した並列タスクは DAG に分解してサブエージェントを並列実行。
-- **💾 ロスレスなセッション永続化** —— gob が `tool_calls` / ツール結果 / `reasoning_content` を完全保持し、再起動後もシームレスに継続。ウィンドウが埋まると自動で階層圧縮。
+- **🧬 スキル自己進化** —— ツール呼び出しを伴うタスク完了後、再利用可能なパターンを自動抽出してスキル候補を生成。`/evolve-review` でレビュー・承認し、承認済みスキルは以降の会話に自動注入されます。
+- **💾 ロスレスなセッション永続化** —— gob が `tool_calls` / ツール結果 / `reasoning_content` を完全保持し、再起動後もシームレスに継続。ウィンドウが埋まると自動で階層圧縮。`/clear` でセッションをクリア。
 - **🔌 MCP + Skill エコシステム** —— MCP ネイティブ対応。Claude の skill ディレクトリと互換で、既存の skill をそのまま再利用。
 - **🛡️ レビューモード** —— ファイル書き込み / Shell 実行はデフォルトで人間の確認を要求。
 
 ## 📊 Claude Code との比較
 
-|                     | **deepx-code**                          | Claude Code              |
-| :------------------ | :-------------------------------------- | :----------------------- |
-| 配布                | 単一 Go バイナリ、`curl` 一行            | Node（npm）              |
-| オープンソース      | ✅ MIT                                  | ❌ クローズド            |
-| モデル              | DeepSeek（flash/pro 自動ルーティング、自分の key） | Anthropic Claude   |
-| コスト              | 長いセッションで ~99% キャッシュヒット   | サブスク / Claude API 従量 |
-| コードグラフ内蔵    | ✅ codegraph（Go は `go/types` で正確）  | ❌（grep / 検索）        |
-| ローカル・オフライン OCR | ✅ PaddleOCR                        | ❌（画像はクラウドのマルチモーダル） |
-| MCP                 | ✅                                      | ✅                       |
-| Skill エコシステム  | ✅（Claude の skill ディレクトリを再利用） | ✅                     |
+|                     | **deepx-code**                            | Claude Code              |
+| :------------------ | :---------------------------------------- | :----------------------- |
+| 配布                | 単一 Go バイナリ、`curl` 一行              | Node（npm）              |
+| オープンソース      | ✅ MIT                                    | ❌ クローズド            |
+| モデル              | DeepSeek / Anthropic Claude / XiaoMi MiMo / MiniMax / Kimi | Anthropic Claude         |
+| Anthropic ネイティブ | ✅ Messages API ストリーミング対応          | ✅ クローズドソース       |
+| AskUserQuestion     | ✅ LLM が質問ボックスで要件を確認可能       | ✅                       |
+| コスト              | 長いセッションで ~99% キャッシュヒット     | サブスク / Claude API 従量 |
+| コードグラフ内蔵    | ✅ codegraph（Go は `go/types` で正確）    | ❌（grep / 検索）        |
+| ローカル・オフライン OCR | ✅ PaddleOCR                            | ❌（画像はクラウドのマルチモーダル） |
+| MCP                 | ✅                                        | ✅                       |
+| Skill エコシステム  | ✅（Claude の skill ディレクトリを再利用）  | ✅                       |
 
 > [!NOTE]
 > これはモデルの品質そのものを比べるものではありません。deepx-code のトレードオフは **コスト・オープンソース・単一バイナリ・内蔵コードグラフ・オフライン OCR** です。
@@ -68,11 +73,11 @@ deepx
 
 **3. 設定**
 
-| 項目          | 方法                                                         |
-| :------------ | :----------------------------------------------------------- |
-| DeepSeek Key  | 初回起動時にウィザードで入力し `~/.deepx/model.yaml` に保存（既定値 `deepseek-v4-flash` / `deepseek-v4-pro`、1M コンテキスト）。`/config` で再設定。 |
-| Skill         | `<ワークスペース>/.deepx/skills/` に配置、または `~/.claude/skills/` などを再利用。 |
-| MCP           | TUI 内で `/mcp-add` で追加、`/mcp-list` で一覧。              |
+| 項目            | 方法                                                         |
+| :-------------- | :----------------------------------------------------------- |
+| プロバイダとキー | 初回起動時にウィザードで入力し `~/.deepx/model.yaml` に保存（既定値 `deepseek-v4-flash` / `deepseek-v4-pro`、1M コンテキスト）。`/provider` で Anthropic、MiMo、Kimi、MiniMax などを追加。`/config` で再設定可能。 |
+| Skill           | `<ワークスペース>/.deepx/skills/` に配置、または `~/.claude/skills/` などを再利用。 |
+| MCP             | TUI 内で `/mcp-add` で追加、`/mcp-list` で一覧。              |
 
 ## 🧠 仕組み
 
@@ -169,33 +174,81 @@ CreatePlan
 
 **仕組み**：起動時にバックグラウンドの `Prewarm` がインデックスを構築（`loading → ready`）。Write/Update で変更されたファイルは `stale` となり次回クエリで増分再構築。結果は `ファイル:行`（シグネチャ / 呼び出し元付き）で表示しページングされます。
 
+## 🌐 マルチプロバイダ・スマートルーティング
+
+複数の AI プロバイダを並列設定 —— 優先順位、クォータ、自動フォールバック：
+
+```
+~/.deepx/model.yaml
+  providers:
+    deepseek:     (priority: 1)  api.deepseek.com              deepseek-v4-flash / deepseek-v4-pro
+    anthropic:    (priority: 2)  api.anthropic.com             claude-sonnet-4-6 / claude-opus-4-7
+    xiaomi-mimo:  (priority: 3)  token-plan-cn.xiaomimimo.com  mimo-v2.5 / mimo-v2.5-pro
+    kimi:         (priority: 4)  api.kimi.com/coding/v1        kimi-for-coding / kimi-k2.6
+    minimax:      (priority: 5)  api.minimaxi.com/v1           MiniMax-M2.7-highspeed / MiniMax-M2.7
+```
+
+**ルーティングロジック**：優先順にアクティブプロバイダを使用 → API エラーまたはクォータ枯渇 → 次に利用可能なプロバイダへ自動フォールバック → `/switch` で手動切替も可能。
+
+**設定方法**：TUI 内で `/provider` を実行 —— モーダルでプロバイダを選択し API キーを入力すれば即座に使用可能。または `/config` でデフォルトの DeepSeek 設定を行う。
+
+**Anthropic ネイティブ対応**：`protocol: anthropic` を指定したプロバイダは Messages API（`/v1/messages`）を使用し、SSE ストリーミング、ネイティブ `tool_use` フォーマット、thinking ブロックに対応。その他のプロバイダは OpenAI 互換プロトコルを使用。
+
+**コストの透明性**：プロバイダごとにトークン料金を設定（`pricing: {input_per_1m, output_per_1m, cache_hit_per_1m}`）し、`/cost` でリアルタイムのコスト内訳を表示。
+
+## 🧬 スキル自己進化
+
+エージェントは会話が成功するたびに自動学習し、専門的な能力を徐々に蓄積します：
+
+```
+会話完了 (StreamDoneMsg)
+  --> Observer がスナップショットを取得（ユーザータスク + ツール呼び出しチェーン + 最終出力）
+  --> Crystallizer が flash モデルで分析し、再利用可能なパターンを抽出
+  --> 重複チェック後、~/.deepx/evolution/drafts/ に書き込み
+  --> /evolve-review でレビューモーダルを開く
+  --> 承認 → skills/evolved/ に書き込み（標準 SKILL.md 形式）
+  --> 以降の会話に注入：L1 ディレクトリ一覧 + L2 キーワードマッチ全文検索
+```
+
+- **自動トリガー**：2 回以上のツール呼び出しを含むタスク、かつ 1 時間に 1 回まで
+- **手動トリガー**：`/evolve` で現在のターンから強制的に抽出
+- **重複排除とマージ**：既存の draft/evolved スキルとのキーワード類似度が 80% を超えた場合に自動マージ
+- **階層ストレージ**：`scope: global` は `~/.deepx/skills/evolved/` に、`scope: project` は `<ws>/.deepx/skills/evolved/` に保存
+- **7 日間の有効期限**：未レビューの draft は自動アーカイブ
+
 ## 🧰 ツール
 
-| 種類        | ツール                             |       plan | auto | review |
-| :---------- | :--------------------------------- | ---------: | :--: | :----: |
-| 読み取り専用 | `Read` `List` `Tree` `Glob` `Grep` |          ✓ |  ✓   |   ✓    |
-| コードグラフ | `CodeGraph`                        |          ✓ |  ✓   |   ✓    |
-| ファイル書込 | `Write` `Update`                   |          ✗ |  ✓   |   ⏳   |
-| Shell       | `Bash`                             |          ✗ |  ✓   |   ⏳   |
-| Web         | `Search` `Fetch`                   |          ✓ |  ✓   |   ✓    |
-| メモリ      | `Memory`                           |          ✓ |  ✓   |   ✓    |
-| Skill       | `LoadSkill`                        |          ✓ |  ✓   |   ✓    |
-| 画像        | `OCR`                              |          ✓ |  ✓   |   ✓    |
-| 計画        | `Todo` `CreatePlan`                | LLM が呼び出し |   |        |
-| 昇格        | `SwitchModel`                      | LLM が呼び出し |   |        |
+| 種類          | ツール                             |       plan | auto | review |
+| :------------ | :--------------------------------- | ---------: | :--: | :----: |
+| 読み取り専用   | `Read` `List` `Tree` `Glob` `Grep` |          ✓ |  ✓   |   ✓    |
+| コードグラフ   | `CodeGraph`                        |          ✓ |  ✓   |   ✓    |
+| ファイル書込   | `Write` `Update`                   |          ✗ |  ✓   |   ⏳   |
+| Shell         | `Bash`                             |          ✗ |  ✓   |   ⏳   |
+| Web           | `Search` `Fetch`                   |          ✓ |  ✓   |   ✓    |
+| メモリ        | `Memory`                           |          ✓ |  ✓   |   ✓    |
+| Skill         | `LoadSkill`                        |          ✓ |  ✓   |   ✓    |
+| 画像          | `OCR`                              |          ✓ |  ✓   |   ✓    |
+| 計画          | `Todo` `CreatePlan`                | LLM が呼び出し |   |        |
+| 昇格          | `SwitchModel`                      | LLM が呼び出し |   |        |
+| 対話          | `AskUserQuestion`                  | LLM が呼び出し |   |        |
 
 > ⏳ = 自動実行されるが人間の確認が必要。
 
 ## ⌨️ スラッシュコマンド
 
-| コマンド                             | 動作                                |
-| :----------------------------------- | :---------------------------------- |
-| `/plan` `/auto` `/review`            | モード切替（読み取り専用 / 自動 / レビュー） |
-| `/compact`                           | セッションを手動圧縮                |
-| `/lang`                              | UI 言語切替（中 / 英）              |
-| `/mcp-list` `/mcp-add` `/mcp-delete` | MCP サーバー管理                    |
-| `/skills` `/config` `/mode`          | skill 一覧 / key 再設定 / モード表示 |
-| `/help`                              | ヘルプ                              |
+| コマンド                             | 動作                                          |
+| :----------------------------------- | :-------------------------------------------- |
+| `/plan` `/auto` `/review`            | モード切替（読み取り専用 / 自動 / レビュー）    |
+| `/compact`                           | セッションを手動圧縮してコンテキストを節約      |
+| `/lang`                              | UI 言語切替（zh / en）                         |
+| `/mcp-list` `/mcp-add` `/mcp-delete` | MCP サーバー管理                               |
+| `/provider` `/switch`                | マルチプロバイダ設定 / プロバイダ切替           |
+| `/evolve` `/evolve-review`           | 手動進化 / 進化候補のレビュー                   |
+| `/clear` `/cost`                     | セッションクリア / トークンコスト表示           |
+| `/skills` `/config` `/mode`          | skill 一覧 / キー再設定 / 現在のモード表示      |
+| `/init` `/search` `/doctor` `/stats` | プロジェクト初期化 / Web 検索 / 診断 / 統計    |
+| `/apply`                             | 最後の Write/Update 結果をディスクに適用        |
+| `/help`                              | ヘルプ                                         |
 
 ## 🛡️ レビューモード
 
@@ -205,7 +258,7 @@ CreatePlan
 | `auto`             | 自動実行              | 自動実行       | `/auto`   |
 | `plan`             | 無効                  | 自動実行       | `/plan`   |
 
-## 📦 Skill
+## 📦 Skill エコシステム
 
 ```
 ワークスペース  <wd>/.deepx/skills/
@@ -214,6 +267,19 @@ CreatePlan
 
 - ワークスペース単位は `git add` でチームに共有可能
 - グローバルは Claude Code 互換 —— 既存の skill をそのまま再利用
+
+**8 つのビルトインスキル**（バイナリに同梱）：
+
+| スキル                           | 用途                                                   |
+| :------------------------------- | :----------------------------------------------------- |
+| `brainstorming`                  | コーディング前に意図・要件・設計を探索                  |
+| `test-driven-development`        | 実装前にテストを書く                                    |
+| `systematic-debugging`           | バグ診断への構造的アプローチ                            |
+| `verification-before-completion` | 完了を宣言する前に作業を検証                            |
+| `safe-refactoring`               | 安全チェックとロールバック計画付きのリファクタリング    |
+| `security-review`                | コードのセキュリティ脆弱性をレビュー                    |
+| `frontend-design`                | 特徴的でプロダクショングレードのフロントエンド UI を作成 |
+| `karpathy-guidelines`            | Karpathy スタイルのコーディングベストプラクティスに従う |
 
 ## 🏗️ アーキテクチャ
 
@@ -229,7 +295,7 @@ CreatePlan
   StartStream (メインループ)
     ├─ 直接回答
     ├─ ツール呼び出し → review が 書込/Shell をゲート → 実行 → 結果を戻す → 継続
-    ├─ Todo → 可視チェックリスト(メインエージェントが一歩ずつ実行)
+    ├─ Todo → 可視チェックリスト（メインエージェントが一歩ずつ実行）
     ├─ SwitchModel → pro に昇格
     └─ CreatePlan → DAG scheduler → 並列サブエージェント → 集約
 
@@ -250,14 +316,15 @@ CreatePlan
 ```
 deepx/
 ├── main.go
-├── agent/      StartStream ツールループ + ルーティング + DAG スケジューラ + サブエージェント
-├── config/     ~/.deepx/model.yaml の読み書き
+├── agent/      StartStream ツールループ + ルーティング + DAG スケジューラ + サブエージェント + プロバイダ管理 + Anthropic プロトコル + スキル進化
+├── config/     ~/.deepx/model.yaml の読み書き（マルチプロバイダ + 料金 + クォータ）
+├── evolution/  スキル自己進化：Observer + Crystallizer + Draft ライフサイクル
 ├── session/    gob 永続化 + JSONL ログ + 圧縮状態
 ├── tools/      全ツール実装（読み書き / 検索 / OCR / Memory / Skill / Plan / CodeGraph）
 ├── codegraph/  コードグラフ：定義 / 呼び出し / 継承実装 / 影響範囲
 ├── skill/      複数パスの skill 探索と読み込み
 ├── ocr/        PaddleOCR ラッパー（ONNX Runtime）
-├── tui/        bubbletea TUI（入力 / 描画 / クリップボード / 選択 / ダッシュボード）
+├── tui/        bubbletea TUI（入力 / 描画 / クリップボード / 選択 / ダッシュボード / Ask モーダル / タブ補完 / 進化レビュー）
 └── scripts/    インストールスクリプト
 ```
 
@@ -278,6 +345,6 @@ rm -f ~/.local/bin/deepx && rm -rf ~/.deepx
 # Windows: %LOCALAPPDATA%\Programs\deepx と %USERPROFILE%\.deepx を削除
 ```
 
-## 📄 License
+## 📄 ライセンス
 
-[MIT](LICENSE) © 2026 chy3xyz
+[MIT](LICENSE) (c) 2026 chy3xyz
